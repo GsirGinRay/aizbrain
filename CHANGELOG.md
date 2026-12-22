@@ -6,6 +6,7 @@ Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain
 
 - The weekly review has a Copy as Markdown button.
 - Month view stays readable next to the day panel: titles wrap to two lines, and narrow cells show coloured dots and a count.
+- Settings has an AI tools section: one switch per tool connects or disconnects its hooks and shows the file it changed.
 - OpenCode gets today's context and the write-back reminder through a plugin: `aizbrain hook install opencode`, or `--aizbrain-hook install opencode` with the app. `aizbrain init` adds it by default.
 - `--aizbrain-hook status <tool> <vault folder>` says whether a tool is connected.
 

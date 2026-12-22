@@ -171,3 +171,18 @@ test("update IPC validates the signed-updater status contract", async () => {
   await adapter.installAppUpdate!();
   assert.deepEqual(calls.at(-1), ["install_app_update", undefined], "the renderer never chooses the download URL");
 });
+
+test("AI tool IPC sends the switch and accepts only known tools and states", async () => {
+  const calls: Array<[string, Record<string, unknown> | undefined]> = [];
+  const opencode = { tool: "opencode", state: "connected", path: "/vault/.opencode/plugins/aizbrain.js" };
+  const adapter = createNativeAdapter(async (command, args) => {
+    calls.push([command, args]);
+    return command === "ai_tools_status" ? { handoffReady: true, tools: [opencode] } : opencode;
+  });
+  assert.deepEqual(await adapter.aiTools!.status(), { handoffReady: true, tools: [opencode] });
+  assert.deepEqual(await adapter.aiTools!.set("opencode", true), opencode);
+  assert.deepEqual(calls.at(-1), ["set_ai_tool", { tool: "opencode", enabled: true }]);
+  for (const bad of [{ ...opencode, tool: "cursor" }, { ...opencode, state: "maybe" }, { ...opencode, command: "x" }]) {
+    await assert.rejects(() => createNativeAdapter(async () => bad).aiTools!.set("opencode", true), /invalid|unknown/i);
+  }
+});

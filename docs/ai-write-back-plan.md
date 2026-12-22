@@ -1,6 +1,6 @@
 # 計畫：AI 做完自動寫回
 
-狀態：M0～M2 完成（2026-10-25），M3 完成 Grok 與 Antigravity，M4 完成 OpenCode 外掛（2.x 尚未實測），M5～M6 未開始。對應 [feature-roadmap.md](feature-roadmap.md)「AI 協作」第 1 項。
+狀態：M0～M2 完成（2026-10-25），M3 完成 Grok 與 Antigravity，M4 完成 OpenCode 外掛（2.x 尚未實測），M5 完成，M6 未開始。對應 [feature-roadmap.md](feature-roadmap.md)「AI 協作」第 1 項。
 
 ## 目標
 
@@ -52,7 +52,7 @@ AI 做完一件事，在對應任務下面追加一段（英文 vault 用 `### A
 
 ### 安裝
 
-目前用指令安裝，設定頁的按鈕是 M5：
+設定頁的「AI 工具」每個工具一個開關，和下面的指令是同一套程式（`apps/desktop/src-tauri/src/ai_tools.rs`）：
 
 ```
 <App>.exe --aizbrain-hook install claude <vault 資料夾>
@@ -103,7 +103,7 @@ AI 做完一件事，在對應任務下面追加一段（英文 vault 用 `### A
 | M2 | hook 模式＋Claude Code、Codex | ✅ 單元測試 11 項；兩個 CLI 實測通過 |
 | M3 | Gemini CLI、Grok Build、Antigravity、Qwen Code | Grok ✅、Antigravity ✅；Gemini CLI 程式完成但個人帳號已停用，無法實測；Qwen 未測 |
 | M4 | OpenCode 外掛 | ✅ 1.x 實測通過；2.x 尚未實測 |
-| M5 | 設定頁「連接 AI 工具」 | 未開始 |
+| M5 | 設定頁「AI 工具」 | ✅ |
 | M6 | 文件、發版、影片素材 | 未開始 |
 
 ## 還沒做的

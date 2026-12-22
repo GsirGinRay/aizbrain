@@ -21,6 +21,7 @@ export function SyncSettings({
   onInstallUpdate,
   reminderCard,
   inboxRelayCard,
+  aiToolsCard,
 }: {
   diagnostics: DiagnosticsSnapshot | null;
   vaultInput: string;
@@ -36,6 +37,7 @@ export function SyncSettings({
   onInstallUpdate: () => void;
   reminderCard?: ReactNode;
   inboxRelayCard?: ReactNode;
+  aiToolsCard?: ReactNode;
 }) {
   const { preferences, setPreferences, t } = useUiPreferences();
   const languages = [
@@ -54,6 +56,7 @@ export function SyncSettings({
     <div className="settings-grid">
       {reminderCard}
       {inboxRelayCard}
+      {aiToolsCard}
       <section className="settings-card">
         <h2>{t("update.title")}</h2>
         <p>{t("update.hint")}</p>

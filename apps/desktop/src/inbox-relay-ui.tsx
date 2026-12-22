@@ -49,7 +49,7 @@ function writeShareNotes(value: boolean) {
   window.dispatchEvent(new Event(NOTES_EVENT));
 }
 
-function useNativeEvent(name: string, handler: () => void) {
+export function useNativeEvent(name: string, handler: () => void) {
   const latest = useRef(handler);
   latest.current = handler;
   useEffect(() => {

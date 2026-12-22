@@ -124,7 +124,7 @@ One feature is paid, because it depends on a hosted service: **today's list on y
 
 **Updates.** The app checks at launch and every 6 hours, asks before installing, and verifies each update against the public key built into it. Updates never touch your Markdown folder.
 
-**Hooks without the CLI.** The desktop app can install hooks too, once "AI handoff" is built from Settings:
+**Hooks without the CLI.** The desktop app can install hooks too. Build "AI handoff" from Settings, then turn on each tool under **Settings → AI tools**, which also shows the file it changed. The same from a terminal:
 
 ```
 <App>\second-brain-workspace.exe --aizbrain-hook install claude <your folder>

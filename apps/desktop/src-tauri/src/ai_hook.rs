@@ -440,6 +440,17 @@ impl HookTool {
         }
     }
 
+    /// The name `parse` takes and the settings page uses.
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Claude => "claude",
+            Self::Codex => "codex",
+            Self::Gemini => "gemini",
+            Self::Antigravity => "antigravity",
+            Self::OpenCode => "opencode",
+        }
+    }
+
     fn events(self) -> [(&'static str, &'static str); 2] {
         match self {
             Self::Gemini => [("SessionStart", "session-start"), ("AfterAgent", "stop")],
@@ -695,6 +706,25 @@ pub fn hook_state(path: &Path, tool: HookTool) -> HookState {
     }
 }
 
+/// Every tool the settings page offers. Gemini CLI is no longer offered, but
+/// hooks that are already there can still be seen and removed.
+pub fn hook_statuses(vault: &Path) -> Vec<(HookTool, HookState, PathBuf)> {
+    let home = home_dir();
+    [HookTool::Claude, HookTool::Codex, HookTool::Antigravity, HookTool::OpenCode, HookTool::Gemini]
+        .into_iter()
+        .map(|tool| {
+            let path = tool.config_path(vault, &home);
+            (tool, hook_state(&path, tool), path)
+        })
+        .filter(|(tool, state, _)| *tool != HookTool::Gemini || matches!(state, HookState::Connected | HookState::Broken))
+        .collect()
+}
+
+/// The program hooks call: this app.
+pub fn app_binary() -> Option<PathBuf> {
+    std::env::current_exe().ok()
+}
+
 fn home_dir() -> PathBuf {
     std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_default()
 }
@@ -728,7 +758,7 @@ fn run_install_command(install: bool, args: &[String]) -> HookOutcome {
     let (Some(tool), Some(vault)) = (args.first().and_then(|name| HookTool::parse(name)), args.get(1)) else {
         return fail(format!("usage: {HOOK_FLAG} install|uninstall {TOOL_NAMES} <vault folder>"));
     };
-    let Ok(exe) = std::env::current_exe() else { return fail("cannot locate the app binary".to_owned()) };
+    let Some(exe) = app_binary() else { return fail("cannot locate the app binary".to_owned()) };
     match set_hook(Path::new(vault), tool, &exe, install) {
         Ok(path) => HookOutcome {
             stdout: format!("{} {}\n", if install { "installed" } else { "removed" }, path.display()),

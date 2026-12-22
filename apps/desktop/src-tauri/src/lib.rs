@@ -1,4 +1,5 @@
 pub mod ai_hook;
+pub mod ai_tools;
 pub mod app_update;
 pub mod atomic_write;
 pub mod backup;
@@ -756,6 +757,8 @@ pub fn run() -> tauri::Result<()> {
             app_update::check_app_update,
             app_update::install_app_update,
             reminders::show_reminder,
+            ai_tools::ai_tools_status,
+            ai_tools::set_ai_tool,
             inbox_relay::inbox_relay_status,
             inbox_relay::inbox_relay_pair,
             inbox_relay::inbox_relay_pairing,

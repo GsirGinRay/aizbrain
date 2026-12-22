@@ -126,7 +126,7 @@ claude          # 也可以用 codex、grok、opencode……
 
 **更新。** App 啟動時和每 6 小時檢查一次，安裝前會先問你，並用內建的公開金鑰驗證。更新不會動到你的 Markdown 資料夾。
 
-**不用命令列工具也能裝 hook。** 在設定建好「AI 委任架構」後：
+**不用命令列工具也能裝 hook。** 在設定建好「AI 委任架構」後，到**設定 → AI 工具**逐一打開開關，畫面會列出改了哪個檔案。也可以用指令：
 
 ```
 <App>\second-brain-workspace.exe --aizbrain-hook install claude <你的資料夾>

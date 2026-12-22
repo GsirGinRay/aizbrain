@@ -1015,3 +1015,17 @@ button.calendar-task-drag-handle svg{width:13px;height:13px}
   .calendar-task-list { display: none; }
   .calendar-day-summary { display: flex; }
 }
+.ai-tools-settings h2 { display: flex; align-items: center; gap: 8px; }
+.ai-tools-settings h2 svg { width: 18px; height: 18px; }
+.ai-tools-message { font-weight: 600; }
+.ai-tools-list { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.ai-tools-list li { display: grid; gap: 3px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
+.ai-tools-list label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 650; cursor: pointer; }
+.ai-tools-list small { color: var(--muted); }
+.ai-tools-list .ai-tools-path { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+.ai-tools-list .ai-tools-warning { color: var(--accent-red); font-weight: 600; }
+.ai-tools-list input[role="switch"] { appearance: none; position: relative; flex: 0 0 auto; width: 38px; height: 22px; margin: 0; border-radius: 99px; background: #9a9ca1; cursor: pointer; transition: background .15s ease; }
+.ai-tools-list input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.ai-tools-list input[role="switch"]:checked { background: #16834c; }
+.ai-tools-list input[role="switch"]:checked::after { transform: translateX(16px); }
+.ai-tools-list input[role="switch"]:disabled { opacity: .5; cursor: default; }
