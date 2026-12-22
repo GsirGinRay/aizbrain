@@ -5,6 +5,7 @@ Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain
 ## Unreleased
 
 - The weekly review has a Copy as Markdown button.
+- Month view stays readable next to the day panel: titles wrap to two lines, and narrow cells show coloured dots and a count.
 
 ## CLI 0.1.1
 

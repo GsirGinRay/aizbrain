@@ -997,3 +997,21 @@ button.calendar-task-drag-handle svg{width:13px;height:13px}
 .inbox-relay-today .checkbox-row { display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px; }
 .review-copy-fallback { display: grid; gap: 6px; margin-top: 14px; color: var(--muted); font-size: 13px; }
 .review-copy-fallback textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px; background: var(--paper); color: var(--ink); font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; resize: vertical; }
+/* Month cells are a seventh of the grid, so the grid's own width decides what fits: the
+   day panel takes 340px of it at any window size. First the grip goes (the chip itself
+   still drags) and titles wrap to a second line, then they give way to project-coloured
+   dots and a count. */
+.month-grid { container: month-grid / inline-size; }
+.calendar-day-summary { display: none; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 8px; }
+.calendar-day-summary b { margin-left: 2px; font-size: 12px; line-height: 1; }
+.calendar-day-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--project-accent, #444); }
+.calendar-day-dot.completed-task { opacity: .4; }
+.calendar-day-dot.most-important { background: var(--accent-red); }
+@container month-grid (max-width: 839px) {
+  .calendar-task-title .calendar-task-drag-handle { display: none; }
+  .calendar-task-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+}
+@container month-grid (max-width: 639px) {
+  .calendar-task-list { display: none; }
+  .calendar-day-summary { display: flex; }
+}
