@@ -16,6 +16,7 @@
 
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
+use std::ffi::OsString;
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -722,7 +723,18 @@ pub fn hook_statuses(vault: &Path) -> Vec<(HookTool, HookState, PathBuf)> {
 
 /// The program hooks call: this app.
 pub fn app_binary() -> Option<PathBuf> {
-    std::env::current_exe().ok()
+    let exe = std::env::current_exe().ok()?;
+    Some(lasting_path(exe, std::env::var_os("APPIMAGE"), std::env::var_os("APPDIR")))
+}
+
+/// An AppImage runs from a mount that is gone when it exits, so hooks need the
+/// image itself. The variables also leak in from other AppImages, such as an
+/// editor whose terminal ran the install; those do not contain `exe`.
+fn lasting_path(exe: PathBuf, image: Option<OsString>, mount: Option<OsString>) -> PathBuf {
+    match (image, mount) {
+        (Some(image), Some(mount)) if exe.starts_with(&mount) => PathBuf::from(image),
+        _ => exe,
+    }
 }
 
 fn home_dir() -> PathBuf {
@@ -1087,6 +1099,16 @@ mod tests {
         assert_eq!(hook_state(&path, HookTool::Claude), HookState::NotConnected);
         fs::write(&path, "{ not json").unwrap();
         assert_eq!(hook_state(&path, HookTool::Claude), HookState::Invalid);
+    }
+
+    #[test]
+    fn hooks_call_the_appimage_and_not_its_temporary_mount() {
+        let path = |exe: &str| {
+            lasting_path(PathBuf::from(exe), Some("/home/me/aizbrain.AppImage".into()), Some("/tmp/.mount_aizbra".into()))
+        };
+        assert_eq!(path("/tmp/.mount_aizbra/usr/bin/second-brain-workspace"), Path::new("/home/me/aizbrain.AppImage"));
+        assert_eq!(path("/usr/bin/second-brain-workspace"), Path::new("/usr/bin/second-brain-workspace"));
+        assert_eq!(lasting_path(PathBuf::from("/usr/bin/x"), None, None), Path::new("/usr/bin/x"));
     }
 
     #[test]
