@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { BrainTaskSnapshot } from "@second-brain/brain-core";
-import { completionStreak, overdueCount, weeklyReview } from "./weekly-review";
+import { translate } from "./ui-preferences";
+import { completionStreak, overdueCount, weeklyReview, weeklyReviewMarkdown } from "./weekly-review";
 
 const task = (id: string, patch: Partial<BrainTaskSnapshot> = {}): BrainTaskSnapshot => ({
   id,
@@ -78,4 +79,58 @@ test("overdue counts open dated tasks before today, not waiting ones", () => {
     task("today", { taskDate: TODAY }),
     done("old", "2026-10-02", { taskDate: "2026-10-01" }),
   ], TODAY), 1);
+});
+
+const markdown = (tasks: BrainTaskSnapshot[], language: "zh-TW" | "en", offset = 0) => weeklyReviewMarkdown({
+  review: weeklyReview(tasks, TODAY, offset),
+  streak: completionStreak(tasks, TODAY),
+  overdue: overdueCount(tasks, TODAY),
+  language,
+  t: (key, values) => translate(language, key, values),
+});
+
+test("the review copies as Markdown with stats, days, projects and finished tasks", () => {
+  const tasks = [
+    done("Send invoice", "2026-10-21"),
+    done("Ship the site", "2026-10-19", { projectName: "Website", durationMinutes: 60 }),
+    task("Late one", { taskDate: "2026-10-20" }),
+  ];
+  assert.equal(markdown(tasks, "en"), `# Weekly review 2026-10-19 – 2026-10-21
+
+- **2** tasks done (2 more than the same days last week)
+- **1 h** estimated time put in (1 done without an estimate)
+- **1** day streak
+- 1 overdue right now
+
+## Done per day
+
+| Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 1 | – | – | – | – |
+
+## By project
+
+- Website: 1
+- No project: 1
+
+## Finished tasks
+
+- 2026-10-19 (Mon) Ship the site · Website
+- 2026-10-21 (Wed) Send invoice
+`);
+});
+
+test("the copied Markdown follows the interface language and never adds checkboxes", () => {
+  const text = markdown([done("寫週報", "2026-10-20", { projectName: "官網" })], "zh-TW");
+  assert.match(text, /^# 每週回顧 2026-10-19 – 2026-10-21\n/);
+  assert.match(text, /- \*\*1\*\* 件完成（比上週同期多 1 件）/);
+  assert.match(text, /- 2026-10-20（二） 寫週報 · 官網/);
+  assert.doesNotMatch(text, /\[[ x]\]/);
+});
+
+test("an earlier week leaves out today's streak and overdue count, and an empty one says so", () => {
+  const text = markdown([task("late", { taskDate: "2026-10-01" })], "en", 1);
+  assert.doesNotMatch(text, /streak|overdue/);
+  assert.match(text, /Nothing finished in this week yet\./);
+  assert.doesNotMatch(text, /##/);
 });

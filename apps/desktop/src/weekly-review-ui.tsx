@@ -1,16 +1,15 @@
-import { useMemo, useState } from "react";
-import { BarChart3, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { BarChart3, Check, ChevronLeft, ChevronRight, Copy, X } from "lucide-react";
 import type { BrainTaskSnapshot } from "@second-brain/brain-core";
 import { formatHours } from "./today-planning";
-import { completionStreak, overdueCount, weeklyReview } from "./weekly-review";
+import { REVIEW_WEEKDAYS, completionStreak, overdueCount, weeklyReview, weeklyReviewMarkdown } from "./weekly-review";
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
 type Language = "zh-TW" | "en";
 
-const ZH_WEEKDAYS = ["一", "二", "三", "四", "五", "六", "日"];
-const EN_WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 // Far enough back for a quarter's review without paging forever.
 const MAX_WEEKS_BACK = 12;
+const COPIED_MS = 2_000;
 
 function shortDate(dateKey: string): string {
   return `${Number(dateKey.slice(5, 7))}/${Number(dateKey.slice(8, 10))}`;
@@ -30,7 +29,25 @@ export function WeeklyReviewDialog({ tasks, today, language, t, onClose }: {
   const peak = Math.max(1, ...review.days.map((day) => day.count));
   const projectPeak = Math.max(1, ...review.projects.map((project) => project.count), review.unassigned);
   const diff = review.done - review.previousDone;
-  const weekdays = language === "zh-TW" ? ZH_WEEKDAYS : EN_WEEKDAYS;
+  const weekdays = REVIEW_WEEKDAYS[language];
+  const markdown = useMemo(() => weeklyReviewMarkdown({ review, streak, overdue, language, t }), [review, streak, overdue, language, t]);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  // Another week is another text: neither "Copied" nor the fallback carries over.
+  useEffect(() => setCopyState("idle"), [offset]);
+  useEffect(() => {
+    if (copyState !== "copied") return;
+    const timer = window.setTimeout(() => setCopyState("idle"), COPIED_MS);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+  const copy = async () => {
+    try {
+      if (!navigator.clipboard) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(markdown);
+      setCopyState("copied");
+    } catch {
+      setCopyState("failed");
+    }
+  };
   return (
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="modal review-modal" role="dialog" aria-modal="true" aria-label={t("review.title")} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
@@ -87,8 +104,18 @@ export function WeeklyReviewDialog({ tasks, today, language, t, onClose }: {
             ))}
           </ul>
         )}
+        {copyState === "failed" && (
+          <label className="review-copy-fallback">
+            <span role="alert">{t("review.copyFailed")}</span>
+            <textarea readOnly rows={6} value={markdown} onFocus={(event) => event.currentTarget.select()} />
+          </label>
+        )}
         <div className="modal-actions">
           <span>{t("review.hint")}</span>
+          <button type="button" className="secondary-button action-with-icon" aria-live="polite" onClick={() => void copy()}>
+            {copyState === "copied" ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            {t(copyState === "copied" ? "review.copied" : "review.copy")}
+          </button>
           <button className="secondary-button" onClick={onClose}>{t("app.close")}</button>
         </div>
       </section>

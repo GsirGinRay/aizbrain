@@ -2,6 +2,10 @@
 
 Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain/releases).
 
+## Unreleased
+
+- The weekly review has a Copy as Markdown button.
+
 ## CLI 0.1.1
 
 - `aizbrain` no longer connects or lists Gemini CLI. Folders that already have its hooks can still run `aizbrain hook uninstall gemini`.

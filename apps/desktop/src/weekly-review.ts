@@ -1,5 +1,14 @@
 import type { BrainTaskSnapshot } from "@second-brain/brain-core";
-import { addDaysToKey, weekStart } from "./today-planning";
+import { addDaysToKey, formatHours, weekStart } from "./today-planning";
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+type Language = "zh-TW" | "en";
+
+/** Monday first, like the week itself. */
+export const REVIEW_WEEKDAYS: Record<Language, readonly string[]> = {
+  "zh-TW": ["一", "二", "三", "四", "五", "六", "日"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
 
 export interface ReviewDay {
   date: string;
@@ -24,6 +33,8 @@ export interface WeeklyReview {
   /** Finished tasks that belong to no project. */
   unassigned: number;
   isCurrentWeek: boolean;
+  /** The finished tasks themselves, oldest completion first. */
+  finished: BrainTaskSnapshot[];
 }
 
 const MAX_PROJECTS = 5;
@@ -65,6 +76,7 @@ export function weeklyReview(tasks: readonly BrainTaskSnapshot[], today: string,
       .slice(0, MAX_PROJECTS),
     unassigned: done.filter((task) => !task.projectName).length,
     isCurrentWeek,
+    finished: [...done].sort((left, right) => left.completedAt!.localeCompare(right.completedAt!)),
   };
 }
 
@@ -86,4 +98,48 @@ export function completionStreak(tasks: readonly BrainTaskSnapshot[], today: str
 /** Open tasks whose date has passed. */
 export function overdueCount(tasks: readonly BrainTaskSnapshot[], today: string): number {
   return tasks.filter((task) => task.status !== "done" && task.status !== "waiting" && task.taskDate && task.taskDate < today).length;
+}
+
+/**
+ * The review as Markdown for a journal or a message. Finished tasks are plain
+ * bullets, not checkboxes, so pasting into the vault never creates tasks.
+ */
+export function weeklyReviewMarkdown({ review, streak, overdue, language, t }: {
+  review: WeeklyReview;
+  streak: number;
+  overdue: number;
+  language: Language;
+  t: Translate;
+}): string {
+  const diff = review.done - review.previousDone;
+  const comparison = diff === 0 ? t("review.same", { count: review.previousDone }) : t(diff > 0 ? "review.more" : "review.fewer", { count: Math.abs(diff) });
+  const note = (text: string) => language === "zh-TW" ? `（${text}）` : ` (${text})`;
+  const weekday = (date: string) => REVIEW_WEEKDAYS[language][review.days.findIndex((day) => day.date === date)] ?? "";
+  const lines = [
+    `# ${t("review.title")} ${review.start} – ${review.end}`,
+    "",
+    `- **${review.done}** ${t("review.done")}${note(comparison)}`,
+    `- **${formatHours(review.estimatedMinutes, language)}** ${t("review.time")}${review.unestimated > 0 ? note(t("review.unestimated", { count: review.unestimated })) : ""}`,
+  ];
+  // Both describe today, so they would be wrong under an earlier week.
+  if (review.isCurrentWeek) lines.push(`- **${streak}** ${t("review.streak")}`, `- ${t("review.overdue", { count: overdue })}`);
+  if (review.done === 0) return `${[...lines, "", t("review.empty")].join("\n")}\n`;
+  lines.push(
+    "",
+    `## ${t("review.byDay")}`,
+    "",
+    `| ${REVIEW_WEEKDAYS[language].join(" | ")} |`,
+    `|${" --- |".repeat(7)}`,
+    `| ${review.days.map((day) => day.future ? "–" : day.count).join(" | ")} |`,
+    "",
+    `## ${t("review.byProject")}`,
+    "",
+    ...review.projects.map((project) => `- ${project.name}: ${project.count}`),
+    ...(review.unassigned ? [`- ${t("review.noProject")}: ${review.unassigned}`] : []),
+    "",
+    `## ${t("review.finished")}`,
+    "",
+    ...review.finished.map((task) => `- ${task.completedAt}${note(weekday(task.completedAt!)).trimEnd()} ${task.title}${task.projectName ? ` · ${task.projectName}` : ""}`),
+  );
+  return `${lines.join("\n")}\n`;
 }
