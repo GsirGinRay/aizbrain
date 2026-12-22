@@ -3,7 +3,7 @@
  * package has no runtime dependencies: everything it needs is in these files.
  */
 import { build } from "esbuild";
-import { readFileSync, rmSync } from "node:fs";
+import { copyFileSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -52,6 +52,8 @@ export async function buildCli(outdir) {
     outfile: join(outdir, "aizbrain-hook.mjs"),
     banner: { js: `// aizbrain ${version} hook. Generated file, do not edit. Update it with: npx aizbrain hook install <tool>` },
   });
+  // Read at install time and written into vaults, so it stays a file of its own.
+  copyFileSync(join(packageDir, "src/opencode-plugin.js"), join(outdir, "opencode-plugin.js"));
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

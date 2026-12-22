@@ -51,8 +51,8 @@ Prefer an app? [Download for Windows or Mac](https://github.com/GsirGinRay/aizbr
 
 | Tool | How it connects |
 | --- | --- |
-| Claude Code, Grok Build, Codex, Antigravity | Hooks and rule files |
-| OpenCode, Cursor, Windsurf, VS Code, Zed, Warp, goose, Amp, Roo Code, Kilo Code, Junie, Augment Code, Qwen Code | Rule files (`AGENTS.md`, `QWEN.md`) |
+| Claude Code, Grok Build, Codex, Antigravity, OpenCode | Hooks and rule files |
+| Cursor, Windsurf, VS Code, Zed, Warp, goose, Amp, Roo Code, Kilo Code, Junie, Augment Code, Qwen Code | Rule files (`AGENTS.md`, `QWEN.md`) |
 | Claude Desktop and other MCP clients | `npx aizbrain mcp` |
 
 Any model works if its tool can read your folder. A web chat can't read files on your computer, so ChatGPT on the web only joins through a client that can. The model also needs to be able to read files. If it doesn't look on its own, tell it to read `AGENTS.md` first. See [docs/ai-handoff.md](docs/ai-handoff.md) for the details.
@@ -130,7 +130,7 @@ One feature is paid, because it depends on a hosted service: **today's list on y
 <App>\second-brain-workspace.exe --aizbrain-hook install claude <your folder>
 ```
 
-Replace `claude` with `codex` or `antigravity`, and `install` with `uninstall` to remove them.
+Replace `claude` with `codex`, `antigravity` or `opencode`, and `install` with `uninstall` to remove them.
 
 ## Contributing
 

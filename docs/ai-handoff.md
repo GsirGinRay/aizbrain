@@ -42,13 +42,15 @@ npx aizbrain doctor my-second-brain   # what is connected, in plain words
 npx aizbrain hook install codex my-second-brain
 ```
 
-`init` never overwrites existing files. Hook settings that belong to the folder (Claude Code and Grok Build, Antigravity) are installed by default. Codex keeps its hooks in a per-user file, so `init` touches it only when you ask with `--tools codex`. Before changing a settings file, a copy is saved as `<file>.aizbrain-backup`.
+`init` never overwrites existing files. Hook settings that belong to the folder (Claude Code and Grok Build, Antigravity, OpenCode) are installed by default. Codex keeps its hooks in a per-user file, so `init` touches it only when you ask with `--tools codex`. Before changing a settings file, a copy is saved as `<file>.aizbrain-backup`.
+
+OpenCode loads plugins instead of reading hook settings, so its hook is one generated file, `.opencode/plugins/aizbrain.js`. The plugin runs the same hook command as the other tools and supports OpenCode 1.18.29 or newer and OpenCode 2. With OpenCode 1, `opencode run` exits as soon as the answer is done, so the write-back reminder only reaches interactive sessions there.
 
 The desktop app can build the same files from **Settings → Build architecture → AI handoff**. It keeps `.ai/INDEX.md` up to date while it runs. Without the app, the CLI hook refreshes that one file at session start.
 
 ## Tools without hooks
 
-Tools such as OpenCode and Qwen Code read the entry file but get no reminder, so they rely on the rules alone. Apps that can't read a folder can connect through MCP:
+Tools such as Cursor and Qwen Code read the entry file but get no reminder, so they rely on the rules alone. Apps that can't read a folder can connect through MCP:
 
 ```bash
 npx aizbrain mcp --vault /path/to/my-second-brain

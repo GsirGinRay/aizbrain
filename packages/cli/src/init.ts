@@ -16,7 +16,7 @@ import {
 } from "@second-brain/brain-core";
 import { writeBackUpgradeChange } from "../../../apps/desktop/src/architecture";
 import { findVaultRoot } from "./hook";
-import { HookConfigError, hookConfigPath, installHook, type HookTool } from "./hook-config";
+import { HookConfigError, hookConfigPath, installHook, readHookStatus, type HookTool } from "./hook-config";
 import { atomicCreate, commitMarkdown, resolveMarkdownPath, resolveOwnFilePath, sha256Hex, validateVaultRoot, VaultError } from "./vault-fs";
 import { localDateKey, readInstructions, refreshIndex, systemLocale, VAULT_INDEX_PATH, VAULT_INSTRUCTIONS_PATH, vaultLocale, type IndexRefresh } from "./vault-read";
 
@@ -88,6 +88,11 @@ function chooseLocale(root: string, requested: VaultLocale | undefined): VaultLo
 
 function previewTool(tool: HookTool, root: string): ToolResult {
   const file = hookConfigPath(tool, root);
+  if (tool === "opencode") {
+    return readHookStatus(tool, root).state === "invalid"
+      ? { tool, file, ok: false, message: `${file} was not written by aizbrain; left unchanged` }
+      : { tool, file, ok: true };
+  }
   try {
     if (fs.existsSync(file)) {
       const text = fs.readFileSync(file, "utf8").replace(/^\uFEFF+/, "");

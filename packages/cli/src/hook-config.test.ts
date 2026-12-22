@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { applyHookEntries, hookCommand, hookConfigPath, installHook, parseHookTool, readHookStatus, uninstallHook, updateHookConfig } from "./hook-config";
+import { applyHookEntries, hookCommand, hookConfigPath, installHook, opencodePlugin, parseHookTool, readHookStatus, uninstallHook, updateHookConfig } from "./hook-config";
 import { BOM, readFile, tempDir, writeFile } from "./test-support";
 
 const SCRIPT = "C:/a/.ai/bin/aizbrain-hook.mjs";
@@ -91,6 +91,7 @@ describe("hook config: ported from ai_hook.rs", () => {
     assert.equal(parseHookTool("GEMINI"), "gemini");
     assert.equal(parseHookTool("agy"), "antigravity");
     assert.equal(parseHookTool("antigravity"), "antigravity");
+    assert.equal(parseHookTool("OpenCode"), "opencode");
     assert.equal(parseHookTool("cursor"), null);
   });
 });
@@ -168,6 +169,37 @@ describe("hook config: files", () => {
     }
     assert.throws(() => installHook("claude", vault, source), /link/);
     assert.deepEqual(fs.readdirSync(outside), []);
+  });
+
+  it("writes OpenCode's plugin with the hook command, and uninstall removes it and its empty folders", () => {
+    const { vault, source } = fixture();
+    const file = installHook("opencode", vault, source);
+    assert.equal(file, path.join(vault, ".opencode", "plugins", "aizbrain.js"));
+    const script = path.join(vault, ".ai", "bin", "aizbrain-hook.mjs").replace(/\\/g, "/");
+    assert.ok(fs.readFileSync(file, "utf8").includes(`const COMMAND = ${JSON.stringify(["node", script, "--aizbrain-hook"])};`));
+    assert.deepEqual(readHookStatus("opencode", vault), { tool: "opencode", file, state: "connected", program: script });
+    // Reinstalling, also over the desktop app's version, leaves one current file.
+    fs.writeFileSync(file, opencodePlugin(source).replace(/const COMMAND = .*/, 'const COMMAND = ["C:/a b/aizbrain.exe","--aizbrain-hook"];'));
+    assert.equal(readHookStatus("opencode", vault).state, "broken");
+    installHook("opencode", vault, source);
+    assert.equal(readHookStatus("opencode", vault).state, "connected");
+    uninstallHook("opencode", vault);
+    assert.equal(readHookStatus("opencode", vault).state, "missing");
+    assert.ok(!fs.existsSync(path.join(vault, ".opencode")));
+    assert.ok(!fs.existsSync(path.join(vault, ".ai/bin")));
+  });
+
+  it("leaves an OpenCode plugin it did not write, and other plugins, alone", () => {
+    const { vault, source } = fixture();
+    const other = writeFile(vault, ".opencode/plugins/other.js", "export default {}\n");
+    installHook("opencode", vault, source);
+    uninstallHook("opencode", vault);
+    assert.ok(fs.existsSync(other));
+    const mine = writeFile(vault, ".opencode/plugins/aizbrain.js", "export default { id: 'mine' }\n");
+    assert.equal(readHookStatus("opencode", vault).state, "invalid");
+    assert.throws(() => installHook("opencode", vault, source), /not written by aizbrain/);
+    assert.throws(() => uninstallHook("opencode", vault), /not written by aizbrain/);
+    assert.equal(fs.readFileSync(mine, "utf8"), "export default { id: 'mine' }\n");
   });
 
   it("uses CODEX_HOME for Codex", () => {

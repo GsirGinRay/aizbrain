@@ -38,7 +38,7 @@ Usage: aizbrain <command>
   init [folder]              Set up this folder (about 30 seconds, nothing to install)
     --locale en|zh-TW          Language of the folder names and instructions
     --tools a,b                Which AI tools to connect
-                               Default: claude,antigravity. Add codex to include it.
+                               Default: claude,antigravity,opencode. Add codex to include it.
     --no-hooks                 Do not connect any AI tool
     --dry-run                  Show what would happen and change nothing
     --yes                      Do not ask before using a folder that already has files
@@ -48,7 +48,7 @@ Usage: aizbrain <command>
   doctor [folder]            Check what is set up, tool by tool
   hook install <tool> [folder]    Connect an AI tool
   hook uninstall <tool> [folder]  Disconnect an AI tool
-                               Tools: claude (also Grok Build), antigravity, codex
+                               Tools: claude (also Grok Build), antigravity, opencode, codex
   mcp [--vault folder]       Run the MCP server, for apps such as Claude Desktop
 
   --help, -h                 Show this help
@@ -59,6 +59,7 @@ const TOOL_NAMES: Record<HookTool, { en: string; zh: string }> = {
   claude: { en: "Claude Code and Grok Build", zh: "Claude Code 與 Grok Build" },
   gemini: { en: "Gemini CLI", zh: "Gemini CLI" },
   antigravity: { en: "Antigravity", zh: "Antigravity" },
+  opencode: { en: "OpenCode", zh: "OpenCode" },
   codex: { en: "Codex", zh: "Codex" },
 };
 
@@ -191,7 +192,7 @@ async function commandInit(args: string[]): Promise<number> {
   const locale = values.locale;
   if (locale !== undefined && locale !== "en" && locale !== "zh-TW") return fail(`Unknown language "${locale}". Use en or zh-TW.`);
   const parsed = values.tools === undefined ? [...VAULT_HOOK_TOOLS] : parseTools(values.tools);
-  if (typeof parsed === "string") return fail(`Unknown tool "${parsed}". Use claude, antigravity or codex.`);
+  if (typeof parsed === "string") return fail(`Unknown tool "${parsed}". Use claude, antigravity, opencode or codex.`);
   const folder = path.resolve(positionals[0] ?? ".");
   const language = (locale as VaultLocale | undefined) ?? systemLocale();
   if (isHomeFolder(folder) && !values.yes) {
@@ -295,6 +296,7 @@ function doctorLine(status: HookStatus, locale: VaultLocale, folder: string): st
     case "broken":
       return pick(locale, `${name}: set up, but ${status.program} is missing. Fix it with: npx aizbrain hook install ${status.tool}`, `${name}：已設定，但找不到 ${status.program}。修復方式：npx aizbrain hook install ${status.tool}`);
     case "invalid":
+      if (status.tool === "opencode") return pick(locale, `${name}: ${status.file} was not written by aizbrain, so it was left alone. Rename it to connect.`, `${name}：${status.file} 不是 aizbrain 寫的，所以沒有更動。要連接請先把它改名。`);
       return pick(locale, `${name}: ${status.file} is not valid JSON, so it can't be read. Fix that file first.`, `${name}：${status.file} 不是合法的 JSON，無法讀取，請先修好這個檔案。`);
     case "missing":
       return pick(locale, `${name}: not connected. To connect: npx aizbrain hook install ${status.tool}`, `${name}：尚未連接。要連接：npx aizbrain hook install ${status.tool}`);
@@ -333,10 +335,10 @@ function commandHook(args: string[]): number {
   const { positionals } = parseArgs({ args, allowPositionals: true, options: {} });
   const [action, toolArg, folderArg] = positionals;
   if ((action !== "install" && action !== "uninstall") || !toolArg) {
-    return fail("Usage: aizbrain hook install|uninstall <tool> [folder]\nTools: claude, antigravity, codex");
+    return fail("Usage: aizbrain hook install|uninstall <tool> [folder]\nTools: claude, antigravity, opencode, codex");
   }
   const tool = parseHookTool(toolArg);
-  if (!tool) return fail(`Unknown tool "${toolArg}". Use claude, antigravity or codex.`);
+  if (!tool) return fail(`Unknown tool "${toolArg}". Use claude, antigravity, opencode or codex.`);
   return applyHook(action === "install", tool, path.resolve(folderArg ?? "."));
 }
 
@@ -371,7 +373,7 @@ async function commandMcp(args: string[]): Promise<number> {
 async function commandHookFlag(args: string[]): Promise<number> {
   if (args[0] === "install" || args[0] === "uninstall") {
     const tool = parseHookTool(args[1] ?? "");
-    if (!tool || !args[2]) return fail(`usage: ${HOOK_FLAG} install|uninstall claude|codex|antigravity <vault folder>`);
+    if (!tool || !args[2]) return fail(`usage: ${HOOK_FLAG} install|uninstall claude|codex|antigravity|opencode <vault folder>`);
     return applyHook(args[0] === "install", tool, path.resolve(args[2]));
   }
   emitOutcome(await runHookEvent(args));

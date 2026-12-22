@@ -1,7 +1,7 @@
 //! `aizbrain --aizbrain-hook …`: lifecycle hooks for AI coding tools.
 //!
-//! Claude Code, Codex, Gemini CLI and Grok Build call the app binary at two
-//! moments of a session:
+//! Claude Code, Codex, Gemini CLI, Grok Build, Antigravity and OpenCode call the
+//! app binary at two moments of a session:
 //!
 //! - **session-start** prints today's most important task and the latest AI
 //!   handoffs from `.ai/INDEX.md`, so the AI starts with the vault's context.
@@ -11,7 +11,8 @@
 //!
 //! The hook only reads the vault, never the conversation, and it fails open:
 //! anything it cannot read or understand lets the tool carry on unchanged.
-//! `install` / `uninstall` add or remove only the entries this binary owns.
+//! `install` / `uninstall` add or remove only the entries this binary owns, and
+//! `status` says whether they are there.
 
 use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
@@ -64,8 +65,9 @@ pub fn run_from_args(args: &[String]) -> Option<i32> {
             }
         }
         "install" | "uninstall" => run_install_command(command == "install", &args[3..]),
+        "status" => run_status_command(&args[3..]),
         _ => HookOutcome {
-            stderr: format!("usage: {HOOK_FLAG} session-start|stop|install|uninstall"),
+            stderr: format!("usage: {HOOK_FLAG} session-start|stop|install|uninstall|status"),
             exit_code: 1,
             ..HookOutcome::default()
         },
@@ -412,10 +414,19 @@ pub enum HookTool {
     /// Antigravity CLI, IDE and 2.0: `<vault>/.agents/hooks.json`, one named
     /// hook (`aizbrain`) per file.
     Antigravity,
+    /// OpenCode `<vault>/.opencode/plugins/aizbrain.js`. It has plugins instead
+    /// of hook settings, so the whole file is ours.
+    OpenCode,
 }
 
 /// The name of this binary's entry in an Antigravity `hooks.json`.
 const ANTIGRAVITY_HOOK_NAME: &str = "aizbrain";
+
+/// The plugin the npm package installs too; only its `COMMAND` differs.
+const OPENCODE_PLUGIN: &str = include_str!("../../../../packages/cli/src/opencode-plugin.js");
+const OPENCODE_COMMAND: &str = "const COMMAND = ";
+
+const TOOL_NAMES: &str = "claude|codex|gemini|antigravity|opencode";
 
 impl HookTool {
     pub fn parse(name: &str) -> Option<Self> {
@@ -424,6 +435,7 @@ impl HookTool {
             "codex" => Some(Self::Codex),
             "gemini" | "gemini-cli" => Some(Self::Gemini),
             "antigravity" | "agy" => Some(Self::Antigravity),
+            "opencode" => Some(Self::OpenCode),
             _ => None,
         }
     }
@@ -441,6 +453,7 @@ impl HookTool {
             Self::Claude => vault.join(".claude").join("settings.json"),
             Self::Gemini => vault.join(".gemini").join("settings.json"),
             Self::Antigravity => vault.join(".agents").join("hooks.json"),
+            Self::OpenCode => vault.join(".opencode").join("plugins").join("aizbrain.js"),
             Self::Codex => std::env::var_os("CODEX_HOME")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| home.join(".codex"))
@@ -523,6 +536,9 @@ pub fn apply_hook_entries(config: Value, tool: HookTool, exe: &Path, install: bo
 /// copied to `<file>.aizbrain-backup` first; a file that is not valid JSON is
 /// left untouched.
 pub fn update_hook_config(path: &Path, tool: HookTool, exe: &Path, install: bool) -> Result<(), String> {
+    if tool == HookTool::OpenCode {
+        return update_opencode_plugin(path, exe, install);
+    }
     let existing = match fs::read_to_string(path) {
         Ok(text) => Some(text),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
@@ -548,6 +564,10 @@ pub fn update_hook_config(path: &Path, tool: HookTool, exe: &Path, install: bool
     }
     let mut text = serde_json::to_string_pretty(&updated).map_err(|error| error.to_string())?;
     text.push('\n');
+    replace_file(path, &text)
+}
+
+fn replace_file(path: &Path, text: &str) -> Result<(), String> {
     let mut temp = path.as_os_str().to_owned();
     temp.push(".aizbrain-tmp");
     let temp = PathBuf::from(temp);
@@ -555,24 +575,177 @@ pub fn update_hook_config(path: &Path, tool: HookTool, exe: &Path, install: bool
     fs::rename(&temp, path).map_err(|error| format!("cannot replace {}: {error}", path.display()))
 }
 
-fn run_install_command(install: bool, args: &[String]) -> HookOutcome {
-    let fail = |message: String| HookOutcome { stderr: message, exit_code: 1, ..HookOutcome::default() };
-    let (Some(tool), Some(vault)) = (args.first().and_then(|name| HookTool::parse(name)), args.get(1)) else {
-        return fail(format!("usage: {HOOK_FLAG} install|uninstall claude|codex|gemini|antigravity <vault folder>"));
-    };
-    let vault = PathBuf::from(vault);
-    if find_vault_root(&vault).as_deref() != Some(vault.as_path()) {
-        return fail(format!("{} has no aizbrain {INSTRUCTIONS}; build the AI handoff architecture first\n", vault.display()));
+/// The plugin file with this binary as its command.
+fn opencode_plugin(exe: &Path) -> String {
+    let command = json!([exe.to_string_lossy().replace('\\', "/"), HOOK_FLAG]);
+    OPENCODE_PLUGIN
+        .replace("\r\n", "\n")
+        .replacen(&format!("{OPENCODE_COMMAND}[];"), &format!("{OPENCODE_COMMAND}{command};"), 1)
+}
+
+/// The command in a plugin file aizbrain wrote; `None` for anyone else's file.
+fn opencode_command(text: &str) -> Option<Vec<String>> {
+    let line = text.lines().find_map(|line| line.strip_prefix(OPENCODE_COMMAND))?;
+    let command: Vec<String> = serde_json::from_str(line.trim_end().strip_suffix(';')?).ok()?;
+    (command.len() > 1 && command.last().is_some_and(|flag| flag == HOOK_FLAG)).then_some(command)
+}
+
+/// The file is generated, so it is replaced or deleted, never merged.
+fn update_opencode_plugin(path: &Path, exe: &Path, install: bool) -> Result<(), String> {
+    match fs::read_to_string(path) {
+        Ok(text) if opencode_command(&text).is_none() => {
+            return Err(format!("{} was not written by aizbrain; left unchanged", path.display()));
+        }
+        Ok(_) if !install => {
+            fs::remove_file(path).map_err(|error| format!("cannot remove {}: {error}", path.display()))?;
+            // Only empty folders go; one with other plugins in it stays.
+            for folder in path.ancestors().skip(1).take(2) {
+                if fs::remove_dir(folder).is_err() {
+                    break;
+                }
+            }
+            return Ok(());
+        }
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            if !install {
+                return Ok(());
+            }
+        }
+        Err(error) => return Err(format!("cannot read {}: {error}", path.display())),
     }
-    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_default();
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| format!("cannot create {}: {error}", parent.display()))?;
+    }
+    replace_file(path, &opencode_plugin(exe))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HookState {
+    Connected,
+    NotConnected,
+    /// Our entry is there but the program it runs is gone, as after moving the app.
+    Broken,
+    /// The file cannot be read, is not valid JSON, or is someone else's plugin.
+    Invalid,
+}
+
+impl HookState {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Connected => "connected",
+            Self::NotConnected => "not-connected",
+            Self::Broken => "broken",
+            Self::Invalid => "invalid",
+        }
+    }
+}
+
+/// Every command string in a hook settings file, at any depth.
+fn commands_in(value: &Value) -> Vec<&str> {
+    match value {
+        Value::Object(map) => map
+            .iter()
+            .flat_map(|(key, item)| match item {
+                Value::String(command) if key == "command" => vec![command.as_str()],
+                _ => commands_in(item),
+            })
+            .collect(),
+        Value::Array(items) => items.iter().flat_map(commands_in).collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The program or script a hook command runs: the app, or the npm package's
+/// script behind `node`.
+fn program_of(command: &str) -> Option<PathBuf> {
+    let program = command.split(HOOK_FLAG).next()?.trim();
+    let program = program.strip_prefix("node ").unwrap_or(program).trim().trim_matches('"');
+    (!program.is_empty()).then(|| PathBuf::from(program))
+}
+
+/// What one tool's settings file says about our hook.
+pub fn hook_state(path: &Path, tool: HookTool) -> HookState {
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return HookState::NotConnected,
+        Err(_) => return HookState::Invalid,
+    };
+    let program = if tool == HookTool::OpenCode {
+        match opencode_command(&text) {
+            Some(command) => command.iter().rev().nth(1).map(PathBuf::from),
+            None => return HookState::Invalid,
+        }
+    } else {
+        let text = text.trim_start_matches('\u{feff}');
+        if text.trim().is_empty() {
+            return HookState::NotConnected;
+        }
+        let Ok(config) = serde_json::from_str::<Value>(text) else { return HookState::Invalid };
+        let commands = commands_in(&config);
+        let Some(command) = commands.into_iter().find(|command| command.contains(HOOK_FLAG)) else {
+            return HookState::NotConnected;
+        };
+        program_of(command)
+    };
+    if program.is_some_and(|program| program.exists()) {
+        HookState::Connected
+    } else {
+        HookState::Broken
+    }
+}
+
+fn home_dir() -> PathBuf {
+    std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_default()
+}
+
+/// A tool folder in the vault must be a real folder, not a link out of it.
+fn reject_linked_folders(path: &Path, vault: &Path) -> Result<(), String> {
+    for folder in path.ancestors().take_while(|folder| *folder != vault) {
+        if path.starts_with(vault) && fs::symlink_metadata(folder).is_ok_and(|meta| meta.file_type().is_symlink()) {
+            return Err(format!("{} is a link; left unchanged", folder.display()));
+        }
+    }
+    Ok(())
+}
+
+/// Connect or disconnect one tool in `vault`. Returns the file that was changed.
+pub fn set_hook(vault: &Path, tool: HookTool, exe: &Path, install: bool) -> Result<PathBuf, String> {
+    if find_vault_root(vault).as_deref() != Some(vault) {
+        return Err(format!("{} has no aizbrain {INSTRUCTIONS}; build the AI handoff architecture first\n", vault.display()));
+    }
+    let path = tool.config_path(vault, &home_dir());
+    reject_linked_folders(&path, vault)?;
+    update_hook_config(&path, tool, exe, install)?;
+    Ok(path)
+}
+
+fn fail(message: String) -> HookOutcome {
+    HookOutcome { stderr: message, exit_code: 1, ..HookOutcome::default() }
+}
+
+fn run_install_command(install: bool, args: &[String]) -> HookOutcome {
+    let (Some(tool), Some(vault)) = (args.first().and_then(|name| HookTool::parse(name)), args.get(1)) else {
+        return fail(format!("usage: {HOOK_FLAG} install|uninstall {TOOL_NAMES} <vault folder>"));
+    };
     let Ok(exe) = std::env::current_exe() else { return fail("cannot locate the app binary".to_owned()) };
-    let path = tool.config_path(&vault, &home);
-    match update_hook_config(&path, tool, &exe, install) {
-        Ok(()) => HookOutcome {
+    match set_hook(Path::new(vault), tool, &exe, install) {
+        Ok(path) => HookOutcome {
             stdout: format!("{} {}\n", if install { "installed" } else { "removed" }, path.display()),
             ..HookOutcome::default()
         },
         Err(message) => fail(message),
+    }
+}
+
+fn run_status_command(args: &[String]) -> HookOutcome {
+    let (Some(tool), Some(vault)) = (args.first().and_then(|name| HookTool::parse(name)), args.get(1)) else {
+        return fail(format!("usage: {HOOK_FLAG} status {TOOL_NAMES} <vault folder>"));
+    };
+    let path = tool.config_path(Path::new(vault), &home_dir());
+    HookOutcome {
+        stdout: format!("{} {}\n", hook_state(&path, tool).label(), path.display()),
+        ..HookOutcome::default()
     }
 }
 
@@ -812,5 +985,94 @@ mod tests {
         fs::write(&path, "{ not json").unwrap();
         assert!(update_hook_config(&path, HookTool::Claude, exe, true).is_err());
         assert_eq!(fs::read_to_string(&path).unwrap(), "{ not json");
+    }
+
+    #[test]
+    fn opencode_gets_a_plugin_that_runs_this_binary() {
+        let dir = vault(false);
+        let path = HookTool::OpenCode.config_path(dir.path(), Path::new("unused"));
+        assert_eq!(path, dir.path().join(".opencode/plugins/aizbrain.js"));
+        assert_eq!(HookTool::parse("OpenCode"), Some(HookTool::OpenCode));
+        assert_eq!(hook_state(&path, HookTool::OpenCode), HookState::NotConnected);
+
+        let exe = Path::new(r"C:\Program Files\aizbrain\aizbrain.exe");
+        update_hook_config(&path, HookTool::OpenCode, exe, true).unwrap();
+        let text = fs::read_to_string(&path).unwrap();
+        assert!(text.contains("\nconst COMMAND = [\"C:/Program Files/aizbrain/aizbrain.exe\",\"--aizbrain-hook\"];\n"));
+        assert!(text.contains("experimental.chat.system.transform") && text.contains("experimental.idle"));
+        assert_eq!(hook_state(&path, HookTool::OpenCode), HookState::Broken, "that program does not exist here");
+
+        let exe = std::env::current_exe().unwrap();
+        update_hook_config(&path, HookTool::OpenCode, &exe, true).unwrap();
+        assert_eq!(hook_state(&path, HookTool::OpenCode), HookState::Connected);
+        update_hook_config(&path, HookTool::OpenCode, &exe, false).unwrap();
+        assert!(!dir.path().join(".opencode").exists());
+        // Nothing left to remove is fine.
+        update_hook_config(&path, HookTool::OpenCode, &exe, false).unwrap();
+    }
+
+    #[test]
+    fn opencode_plugins_of_others_are_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = HookTool::OpenCode.config_path(dir.path(), Path::new("unused"));
+        let exe = std::env::current_exe().unwrap();
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path.with_file_name("other.js"), "export default {}\n").unwrap();
+        update_hook_config(&path, HookTool::OpenCode, &exe, true).unwrap();
+        update_hook_config(&path, HookTool::OpenCode, &exe, false).unwrap();
+        assert!(path.with_file_name("other.js").is_file());
+        fs::write(&path, "export default { id: \"mine\" }\n").unwrap();
+        assert_eq!(hook_state(&path, HookTool::OpenCode), HookState::Invalid);
+        assert!(update_hook_config(&path, HookTool::OpenCode, &exe, true).is_err());
+        assert!(update_hook_config(&path, HookTool::OpenCode, &exe, false).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "export default { id: \"mine\" }\n");
+    }
+
+    #[test]
+    fn the_state_of_every_tool_follows_install_and_uninstall() {
+        let exe = std::env::current_exe().unwrap();
+        for tool in [HookTool::Claude, HookTool::Gemini, HookTool::Antigravity, HookTool::OpenCode] {
+            let dir = vault(true);
+            let path = set_hook(dir.path(), tool, &exe, true).unwrap();
+            assert_eq!(path, tool.config_path(dir.path(), Path::new("unused")));
+            assert_eq!(hook_state(&path, tool), HookState::Connected, "{tool:?}");
+            set_hook(dir.path(), tool, &exe, false).unwrap();
+            assert_eq!(hook_state(&path, tool), HookState::NotConnected, "{tool:?}");
+        }
+    }
+
+    #[test]
+    fn state_reads_the_npm_helper_missing_programs_and_broken_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let script = dir.path().join("my vault").join("aizbrain-hook.mjs");
+        let entry = |command: String| json!({ "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": command }] }] } }).to_string();
+        let npm = entry(format!("node \"{}\" --aizbrain-hook stop", script.to_string_lossy().replace('\\', "/")));
+        fs::write(&path, &npm).unwrap();
+        assert_eq!(hook_state(&path, HookTool::Claude), HookState::Broken);
+        fs::create_dir_all(script.parent().unwrap()).unwrap();
+        fs::write(&script, "").unwrap();
+        assert_eq!(hook_state(&path, HookTool::Claude), HookState::Connected);
+        fs::write(&path, entry("my-linter".to_owned())).unwrap();
+        assert_eq!(hook_state(&path, HookTool::Claude), HookState::NotConnected);
+        fs::write(&path, "{ not json").unwrap();
+        assert_eq!(hook_state(&path, HookTool::Claude), HookState::Invalid);
+    }
+
+    #[test]
+    fn a_folder_that_is_not_a_vault_is_never_connected() {
+        let dir = tempfile::tempdir().unwrap();
+        assert!(set_hook(dir.path(), HookTool::Claude, Path::new("aizbrain"), true).is_err());
+        assert!(!dir.path().join(".claude").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_tool_folder_is_refused() {
+        let dir = vault(false);
+        let outside = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join(".opencode")).unwrap();
+        assert!(set_hook(dir.path(), HookTool::OpenCode, Path::new("aizbrain"), true).unwrap_err().contains("link"));
+        assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
     }
 }
