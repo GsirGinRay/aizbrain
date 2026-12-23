@@ -7,6 +7,7 @@ import {
   addDays,
   applyLocalChanges,
   changesFromDraft,
+  chooseByName,
   classifyStatus,
   createChangeEntry,
   createEntry,
@@ -28,6 +29,8 @@ import {
   loadOutbox,
   loadPairing,
   parsePairingFragment,
+  projectChoices,
+  projectFields,
   resealQueued,
   resolveAddDate,
   saveOutbox,
@@ -353,6 +356,26 @@ test("an edit carries only the changed fields and survives sealing", async () =>
   assert.deepEqual(view.snapshot.tasks[0], { ...task("t", null), title: "買豆漿", project: "工作" });
   assert.ok(view.pending.has("t"));
   await assert.rejects(createChangeEntry(pairing, original, { action: "edit", changes: { notes: "字".repeat(1_200) } }));
+});
+
+test("a project named on the phone can be used before the computer creates it", async () => {
+  const snapshot: InboxSnapshot = { ...base, generatedAt: "2026-10-23T09:00:00.000Z", projects: [{ id: "p1", name: "家務" }], tasks: [task("t", "2026-10-23")] };
+  const now = new Date("2026-10-23T09:30:00.000Z");
+  assert.equal(chooseByName("  ", projectChoices(snapshot, [])), null);
+  assert.equal(chooseByName(" 家務 ", projectChoices(snapshot, [])), "p1", "an existing project is used");
+  const added = await createEntry(pairing, "訂場地", now, { date: "2026-10-23", ...projectFields(chooseByName("春季活動", projectChoices(snapshot, []))!) });
+  assert.equal((await open(added)).newProject, "春季活動");
+  assert.equal((await open(added)).projectId, undefined);
+  const list = projectChoices(snapshot, [added, added]);
+  assert.deepEqual(list, [{ id: "p1", name: "家務" }, { id: "new:春季活動", name: "春季活動" }]);
+  const before = draftFromTask(snapshot.tasks[0]!, list);
+  const changes = changesFromDraft(snapshot.tasks[0]!, before, { ...before, projectId: "new:春季活動" });
+  assert.deepEqual(changes, { newProject: "春季活動" });
+  const edit = await createChangeEntry(pairing, snapshot.tasks[0]!, { action: "edit", changes: changes! }, now);
+  const view = applyLocalChanges(snapshot, [added, edit]);
+  assert.deepEqual(view.snapshot.tasks.map((item) => item.project), ["春季活動", "春季活動"]);
+  const applied = { ...snapshot, generatedAt: "2026-10-23T10:00:00.000Z", projects: [...snapshot.projects!, { id: "p9", name: "春季活動" }] };
+  assert.equal(projectChoices(applied, [added]).length, 2, "listed once after the computer created it");
 });
 
 test("new tasks show at once until the computer has them", async () => {

@@ -7,6 +7,8 @@ import {
   encodeBase64Url,
   decodeInboxPayload,
   encodeInboxPayload,
+  cleanProjectName,
+  findProjectByName,
   importInboxPrivateKey,
   inboxAssociatedData,
   openInboxItem,
@@ -161,8 +163,21 @@ test("edits carry only valid changes", () => {
     v: 1, text: "x", createdAt: "2026-10-23T09:30:00.000Z", source: "pwa", action, taskId: "t1", changes,
   } as Parameters<typeof encodeInboxPayload>[0]));
   assert.deepEqual(edit({ title: "新", date: "", time: "09:30" }).changes, { title: "新", date: "", time: "09:30" });
-  for (const bad of [undefined, {}, { title: " " }, { title: "a\nb" }, { time: "24:00" }, { notes: "a", appendNotes: "b" }, { status: "done" }]) {
+  for (const bad of [undefined, {}, { title: " " }, { title: "a\nb" }, { time: "24:00" }, { notes: "a", appendNotes: "b" }, { projectId: "p1", newProject: "新" }, { newProject: " [[]] " }, { status: "done" }]) {
     assert.throws(() => edit(bad));
   }
   assert.throws(() => edit({ title: "x" }, "focus"));
+  assert.equal(edit({ newProject: "新專案" }).changes?.newProject, "新專案");
+  const add = (extra: object) => decodeInboxPayload(encodeInboxPayload({ v: 1, text: "x", createdAt: "2026-10-23T09:30:00.000Z", source: "pwa", ...extra }));
+  assert.equal(add({ newProject: "新專案" }).newProject, "新專案");
+  assert.throws(() => add({ newProject: "新專案", projectId: "p1" }));
+  assert.throws(() => add({ newProject: "x".repeat(101) }));
+});
+
+test("project names are cleaned and matched", () => {
+  assert.equal(cleanProjectName("  家務 [[a|b]]\n#1 "), "家務 a b 1");
+  assert.equal(cleanProjectName("\ufdfa".repeat(60)).length <= 100, true, "names that grow when normalized stay within the title limit");
+  const projects = [{ name: "Home", status: "done" }, { name: "home", status: "active" }];
+  assert.equal(findProjectByName(projects, " HOME ")?.status, "active");
+  assert.equal(findProjectByName(projects, "work"), undefined);
 });

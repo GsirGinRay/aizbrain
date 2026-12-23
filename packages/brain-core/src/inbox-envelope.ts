@@ -26,6 +26,21 @@ export type InboxSource = (typeof INBOX_SOURCES)[number];
 export const INBOX_ACTIONS = ["complete", "reschedule", "focus", "edit"] as const;
 export type InboxAction = (typeof INBOX_ACTIONS)[number];
 
+export const PROJECT_NAME_LIMIT = 100;
+
+/** One line that is safe as a note title and inside a `[[wikilink]]`; empty when nothing is left. */
+export function cleanProjectName(name: string): string {
+  const clean = name.normalize("NFKC").replace(/[\u0000-\u001f\u007f[\]|#^\s]+/g, " ").trim();
+  return [...clean].slice(0, PROJECT_NAME_LIMIT / 2).join("").trim();
+}
+
+/** The project with this name, ignoring case; an open one first. */
+export function findProjectByName<T extends { name: string; status?: string }>(projects: readonly T[], name: string): T | undefined {
+  const key = cleanProjectName(name).toLowerCase();
+  const matches = projects.filter((project) => cleanProjectName(project.name).toLowerCase() === key);
+  return matches.find((project) => project.status !== "done" && project.status !== "archived") ?? matches[0];
+}
+
 /**
  * Fields an `edit` replaces; absent fields stay as they are. An empty string
  * clears `date`, `time`, `projectId` or `notes`.
@@ -36,6 +51,8 @@ export interface InboxTaskChanges {
   time?: string;
   durationMinutes?: number;
   projectId?: string;
+  /** Moves the task to a project with this name, created if there is none. */
+  newProject?: string;
   /** Replaces the notes; only sent when the phone was showing all of them. */
   notes?: string;
   /** Added below the notes when the phone only had the start of them. */
@@ -59,6 +76,8 @@ export interface InboxPayload {
   date?: string;
   /** Project of an added task, from the snapshot's project list. */
   projectId?: string;
+  /** Name of a project to create for an added task; an existing one with this name is used. */
+  newProject?: string;
   /** Required for `edit`, and only allowed there. */
   changes?: InboxTaskChanges;
 }
@@ -74,6 +93,8 @@ export interface InboxEnvelope {
 const utf8Encoder = new TextEncoder();
 const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
 
+const newProjectSchema = z.string().max(PROJECT_NAME_LIMIT).refine((name) => cleanProjectName(name) !== "");
+
 const changesSchema = z
   .object({
     title: z.string().min(1).max(500).regex(/^[^\r\n]*\S[^\r\n]*$/).optional(),
@@ -81,6 +102,7 @@ const changesSchema = z
     time: z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/).optional(),
     durationMinutes: z.number().int().min(1).max(1440).optional(),
     projectId: z.string().max(100).optional(),
+    newProject: newProjectSchema.optional(),
     notes: z.string().optional(),
     appendNotes: z.string().min(1).optional(),
   })
@@ -88,6 +110,9 @@ const changesSchema = z
   .refine((changes) => Object.values(changes).some((value) => value !== undefined), { message: "An edit needs a change" })
   .refine((changes) => changes.notes === undefined || changes.appendNotes === undefined, {
     message: "Notes are either replaced or added to",
+  })
+  .refine((changes) => changes.projectId === undefined || changes.newProject === undefined, {
+    message: "A task has one project",
   });
 
 const payloadSchema = z
@@ -100,6 +125,7 @@ const payloadSchema = z
     taskId: z.string().min(1).max(100).optional(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     projectId: z.string().min(1).max(100).optional(),
+    newProject: newProjectSchema.optional(),
     changes: changesSchema.optional(),
   })
   .strict()
@@ -112,8 +138,11 @@ const payloadSchema = z
   .refine((payload) => payload.action !== "reschedule" || payload.date !== undefined, {
     message: "A reschedule action needs a date",
   })
-  .refine((payload) => payload.action === undefined || payload.projectId === undefined, {
+  .refine((payload) => payload.action === undefined || (payload.projectId === undefined && payload.newProject === undefined), {
     message: "Only added tasks carry a project",
+  })
+  .refine((payload) => payload.projectId === undefined || payload.newProject === undefined, {
+    message: "A task has one project",
   })
   .refine((payload) => (payload.action === "edit") === (payload.changes !== undefined), {
     message: "Only edits carry changes",
@@ -171,6 +200,7 @@ export function encodeInboxPayload(payload: InboxPayload): Uint8Array<ArrayBuffe
     ...(parsed.action ? { action: parsed.action, taskId: parsed.taskId } : {}),
     ...(parsed.date ? { date: parsed.date } : {}),
     ...(parsed.projectId ? { projectId: parsed.projectId } : {}),
+    ...(parsed.newProject ? { newProject: parsed.newProject } : {}),
     ...(parsed.changes ? { changes: parsed.changes } : {}),
   };
   return utf8Encoder.encode(JSON.stringify(ordered));

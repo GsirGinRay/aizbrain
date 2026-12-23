@@ -12,6 +12,7 @@ import {
   addDays,
   applyLocalChanges,
   changesFromDraft,
+  chooseByName,
   clearPairing,
   createChangeEntry,
   createEntry,
@@ -31,6 +32,8 @@ import {
   nextMonday,
   pairingFragment,
   parsePairingFragment,
+  projectChoices,
+  projectFields,
   resealQueued,
   resolveAddDate,
   saveCachedSnapshot,
@@ -45,6 +48,7 @@ import {
   type LocalView,
   type OutboxEntry,
   type Pairing,
+  type ProjectChoice,
   type SnapshotResult,
   type TaskChange,
   type TaskDraft,
@@ -71,6 +75,7 @@ const composerOptions = $<HTMLElement>("composer-options");
 const addDateInput = $<HTMLInputElement>("add-date");
 const addDateLabel = $<HTMLElement>("add-date-label");
 const addProject = $<HTMLSelectElement>("add-project");
+const addProjectName = $<HTMLInputElement>("add-project-name");
 const notice = $<HTMLElement>("notice");
 const unpaired = $<HTMLElement>("unpaired");
 const pasteForm = $<HTMLFormElement>("paste-form");
@@ -110,6 +115,7 @@ const editTime = $<HTMLInputElement>("edit-time");
 const editTimeClear = $<HTMLButtonElement>("edit-time-clear");
 const editDuration = $<HTMLInputElement>("edit-duration");
 const editProject = $<HTMLSelectElement>("edit-project");
+const editProjectName = $<HTMLInputElement>("edit-project-name");
 const editNotes = $<HTMLTextAreaElement>("edit-notes");
 const editNotesLabel = $<HTMLElement>("edit-notes-label");
 const editError = $<HTMLElement>("edit-error");
@@ -140,6 +146,8 @@ for (const node of document.querySelectorAll<HTMLElement>("[data-i18n]")) {
   node.textContent = t(node.dataset.i18n as MessageKey);
 }
 textArea.placeholder = t("placeholder");
+addProjectName.placeholder = t("newProjectName");
+editProjectName.placeholder = t("newProjectName");
 pasteInput.placeholder = `${origin}/#v=1…`;
 
 function showNotice(message: string) {
@@ -388,6 +396,32 @@ function openSheet(taskId: string) {
   if (!sheet.open) sheet.showModal();
 }
 
+/** The "new project" entry of a project list; picking it shows the name field. */
+const CREATE_PROJECT = "+";
+
+function choices(): ProjectChoice[] {
+  return cachedSnapshot ? projectChoices(cachedSnapshot.snapshot, outbox) : [];
+}
+
+function projectOptions(list: readonly ProjectChoice[]): HTMLOptionElement[] {
+  return [
+    new Option(t("noProject"), ""),
+    ...(features().has("new-project") ? [new Option(t("newProject"), CREATE_PROJECT)] : []),
+    ...list.map((project) => new Option(project.name, project.id)),
+  ];
+}
+
+function showProjectName(select: HTMLSelectElement, input: HTMLInputElement) {
+  const creating = select.value === CREATE_PROJECT;
+  if (input.hidden === creating) input.value = "";
+  input.hidden = !creating;
+  input.required = creating;
+}
+
+function pickedProject(select: HTMLSelectElement, input: HTMLInputElement): string {
+  return select.value === CREATE_PROJECT ? (chooseByName(input.value, choices()) ?? "") : select.value;
+}
+
 function stopEditing() {
   editing = null;
   editForm.hidden = true;
@@ -398,7 +432,7 @@ function startEditing() {
   const local = localView();
   const task = local?.snapshot.tasks.find((item) => item.id === sheetTask?.id);
   if (!local || !task) return;
-  const projects = local.snapshot.projects ?? [];
+  const projects = choices();
   const before = draftFromTask(task, projects);
   editing = { task, before };
   editTitle.value = before.title;
@@ -411,10 +445,10 @@ function startEditing() {
   editDuration.value = before.durationMinutes ? String(before.durationMinutes) : "";
   editProject.replaceChildren(
     ...(before.projectId === null ? [new Option(task.project ?? "", "?")] : []),
-    new Option(t("noProject"), ""),
-    ...projects.map((project) => new Option(project.name, project.id)),
+    ...projectOptions(projects),
   );
   editProject.value = before.projectId ?? "?";
+  showProjectName(editProject, editProjectName);
   editNotesLabel.textContent = t(task.moreNotes ? "notesAppend" : "notesLabel");
   editNotes.value = before.notes;
   editError.hidden = true;
@@ -438,6 +472,10 @@ sheet.addEventListener("click", (event) => {
   if (event.target === sheet && !editing) closeSheet();
 });
 sheetEdit.addEventListener("click", startEditing);
+editProject.addEventListener("change", () => {
+  showProjectName(editProject, editProjectName);
+  if (!editProjectName.hidden) editProjectName.focus();
+});
 $<HTMLButtonElement>("edit-cancel").addEventListener("click", () => {
   stopEditing();
   renderSheet();
@@ -458,7 +496,7 @@ editForm.addEventListener("submit", (event) => {
     date: editDate.value,
     time: editTime.value,
     durationMinutes: Number(editDuration.value) || null,
-    projectId: editProject.value === "?" ? null : editProject.value,
+    projectId: editProject.value === "?" ? null : pickedProject(editProject, editProjectName),
     notes: editNotes.value,
   });
   if (!changes) {
@@ -559,6 +597,10 @@ function renderComposerOptions() {
   const snapshot = cachedSnapshot?.snapshot;
   const enabled = Boolean(snapshot && features().has("add-options") && snapshotState !== "not_entitled");
   composerOptions.hidden = !enabled;
+  if (!enabled) {
+    addProject.value = "";
+    showProjectName(addProject, addProjectName);
+  }
   if (!enabled || !snapshot) return;
   const today = currentToday();
   const due = resolvedAddDate();
@@ -570,11 +612,12 @@ function renderComposerOptions() {
   addDateLabel.textContent = picked ? shortDate(picked) : t("pickDate");
   addDateLabel.parentElement?.setAttribute("aria-pressed", String(Boolean(picked)));
   addDateInput.min = currentToday();
-  const projects = snapshot.projects ?? [];
   const selected = addProject.value;
-  addProject.replaceChildren(new Option(t("noProject"), ""), ...projects.map((project) => new Option(project.name, project.id)));
-  addProject.value = projects.some((project) => project.id === selected) ? selected : "";
-  addProject.hidden = projects.length === 0;
+  const options = projectOptions(choices());
+  addProject.replaceChildren(...options);
+  addProject.value = options.some((option) => option.value === selected) ? selected : "";
+  addProject.hidden = options.length === 1;
+  showProjectName(addProject, addProjectName);
   addProject.setAttribute("aria-pressed", String(addProject.value !== ""));
 }
 
@@ -589,7 +632,10 @@ addDateInput.addEventListener("change", () => {
   addDate = /^\d{4}-\d{2}-\d{2}$/.test(addDateInput.value) ? addDateInput.value : "auto";
   renderComposerOptions();
 });
-addProject.addEventListener("change", renderComposerOptions);
+addProject.addEventListener("change", () => {
+  renderComposerOptions();
+  if (!addProjectName.hidden) addProjectName.focus();
+});
 
 // ---------------------------------------------------------------------------
 
@@ -712,7 +758,7 @@ composer.addEventListener("submit", (event) => {
   const text = textArea.value;
   if (!pairing || !isTextWithinLimit(text)) return;
   sendButton.disabled = true;
-  const options = composerOptions.hidden ? {} : { date: resolvedAddDate(), projectId: addProject.value || undefined };
+  const options = composerOptions.hidden ? {} : { date: resolvedAddDate(), ...projectFields(pickedProject(addProject, addProjectName)) };
   void createEntry(pairing, text, new Date(), options)
     .then((entry) => {
       outbox = [...outbox, entry];
@@ -776,7 +822,7 @@ async function checkForUpdate() {
   try {
     const response = await fetch(`/?update-check=${Date.now()}`, { cache: "no-store" });
     const latest = response.ok ? shellScript(await response.text()) : null;
-    if (latest && latest !== running && !textArea.value.trim() && !sheet.open) window.location.reload();
+    if (latest && latest !== running && !textArea.value.trim() && !addProjectName.value.trim() && !sheet.open) window.location.reload();
   } catch {
     // Offline or the server is down: keep the running version.
   }

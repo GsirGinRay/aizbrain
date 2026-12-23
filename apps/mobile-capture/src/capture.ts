@@ -5,7 +5,9 @@
  */
 import {
   INBOX_TEXT_BYTES_LIMIT,
+  cleanProjectName,
   decodeBase64Url,
+  findProjectByName,
   isInboxId,
   isViewKey,
   openSnapshot,
@@ -42,6 +44,8 @@ export interface OutboxEntry {
   date?: string;
   /** The project picked for a new task. */
   projectId?: string;
+  /** The name of a project to create for a new task. */
+  newProject?: string;
   /** The fields an edit replaces. */
   changes?: InboxTaskChanges;
   /** Not sent before this time (ms since the epoch), so it can still be undone. */
@@ -151,6 +155,7 @@ function entryPayload(entry: EntryFields): InboxPayload {
     ...(entry.action ? { action: entry.action, taskId: entry.taskId } : {}),
     ...(entry.date ? { date: entry.date } : {}),
     ...(entry.projectId ? { projectId: entry.projectId } : {}),
+    ...(entry.newProject ? { newProject: entry.newProject } : {}),
     ...(entry.changes ? { changes: entry.changes } : {}),
   };
 }
@@ -168,6 +173,7 @@ export interface NewTaskOptions {
   /** YYYY-MM-DD picked on the phone; wins over a date typed in the text. */
   date?: string;
   projectId?: string;
+  newProject?: string;
 }
 
 /** Seals the text right away; the plaintext stays on this phone only. */
@@ -183,6 +189,7 @@ export async function createEntry(
     createdAt: now.toISOString(),
     ...(options.date ? { date: options.date } : {}),
     ...(options.projectId ? { projectId: options.projectId } : {}),
+    ...(options.newProject ? { newProject: options.newProject } : {}),
   };
   return { ...fields, state: "queued", envelope: await seal(pairing, fields) };
 }
@@ -207,6 +214,40 @@ export function resolveAddDate(choice: AddDateChoice, text: string, today: strin
   if (choice === "tomorrow") return addDays(today, 1);
   if (choice !== "auto") return choice;
   return parseTaskText(text.trim().split("\n")[0] ?? "", today)?.date ?? today;
+}
+
+export interface ProjectChoice {
+  /** The computer's id, or `new:<name>` for a project it has not created yet. */
+  id: string;
+  name: string;
+}
+
+const NEW_PROJECT = "new:";
+
+/** The projects a task can go to, with ones named on this phone that the computer has yet to create. */
+export function projectChoices(snapshot: InboxSnapshot, entries: readonly OutboxEntry[]): ProjectChoice[] {
+  const choices: ProjectChoice[] = [...(snapshot.projects ?? [])];
+  for (const entry of entries) {
+    const name = cleanProjectName(entry.newProject ?? entry.changes?.newProject ?? "");
+    if (name && isUnapplied(entry, snapshot) && !findProjectByName(choices, name)) choices.push({ id: NEW_PROJECT + name, name });
+  }
+  return choices;
+}
+
+/** A typed project name as a choice: the project that has the name, or a new one; null when the name is empty. */
+export function chooseByName(name: string, choices: readonly ProjectChoice[]): string | null {
+  const clean = cleanProjectName(name);
+  return clean ? (findProjectByName(choices, clean)?.id ?? NEW_PROJECT + clean) : null;
+}
+
+/** A choice as payload fields. */
+export function projectFields(choice: string): { projectId?: string; newProject?: string } {
+  return choice.startsWith(NEW_PROJECT) ? { newProject: choice.slice(NEW_PROJECT.length) } : { projectId: choice };
+}
+
+/** Not in the snapshot yet; unsent entries cannot be, however new it is. */
+function isUnapplied(entry: OutboxEntry, snapshot: InboxSnapshot): boolean {
+  return entry.state === "queued" || (entry.state === "sent" && Date.parse(entry.createdAt) > Date.parse(snapshot.generatedAt));
 }
 
 /** What the edit form holds; an empty string means none. */
@@ -242,7 +283,7 @@ export function changesFromDraft(task: SnapshotTask, before: TaskDraft, after: T
   if (after.time && after.durationMinutes && after.durationMinutes !== before.durationMinutes) {
     changes.durationMinutes = after.durationMinutes;
   }
-  if (after.projectId !== null && after.projectId !== before.projectId) changes.projectId = after.projectId;
+  if (after.projectId !== null && after.projectId !== before.projectId) Object.assign(changes, projectFields(after.projectId));
   const notes = after.notes.replace(/\r\n?/g, "\n").trim();
   if (notes !== before.notes) {
     if (!task.moreNotes) changes.notes = notes;
@@ -457,7 +498,7 @@ function addedTask(entry: OutboxEntry, snapshot: InboxSnapshot, today: string): 
     durationMinutes: parsed?.time ? (parsed.durationMinutes ?? 30) : null,
     priority: "normal",
     status: "todo",
-    project: snapshot.projects?.find((project) => project.id === entry.projectId)?.name ?? null,
+    project: entry.newProject ?? snapshot.projects?.find((project) => project.id === entry.projectId)?.name ?? null,
   };
 }
 
@@ -475,6 +516,7 @@ function editedTask(task: SnapshotTask, changes: InboxTaskChanges, snapshot: Inb
     task.time = null;
     task.durationMinutes = null;
   }
+  if (changes.newProject) task.project = changes.newProject;
   if (changes.projectId !== undefined) {
     task.project = snapshot.projects?.find((project) => project.id === changes.projectId)?.name ?? null;
   }
@@ -517,8 +559,7 @@ export function applyLocalChanges(snapshot: InboxSnapshot, entries: readonly Out
     }
   }
   for (const entry of entries) {
-    // Unsent tasks cannot be in any snapshot yet, however new it is.
-    if (entry.action || entry.state === "failed" || (entry.state === "sent" && Date.parse(entry.createdAt) <= generated)) continue;
+    if (entry.action || !isUnapplied(entry, snapshot)) continue;
     const task = addedTask(entry, snapshot, today);
     tasks.push(task);
     pending.add(task.id);

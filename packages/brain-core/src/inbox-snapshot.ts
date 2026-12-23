@@ -49,10 +49,11 @@ export interface SnapshotProject {
 
 /**
  * Phone actions this desktop understands: `reschedule`, `focus`,
- * `add-options` (a date and project on added tasks) and `edit`. Older desktops omit the
+ * `add-options` (a date and project on added tasks),
+ * `edit` and `new-project` (naming a project to create). Older desktops omit the
  * list and only handle ticks.
  */
-export type SnapshotFeature = "reschedule" | "focus" | "add-options" | "edit";
+export type SnapshotFeature = "reschedule" | "focus" | "add-options" | "edit" | "new-project";
 
 export interface InboxSnapshot {
   v: 1;
@@ -106,7 +107,7 @@ const snapshotSchema = z
     tasks: z.array(taskSchema).max(SNAPSHOT_TASK_LIMIT),
     doneToday: z.number().int().min(0).max(10_000).optional(),
     projects: z.array(projectSchema).max(SNAPSHOT_PROJECT_LIMIT).optional(),
-    features: z.array(z.enum(["reschedule", "focus", "add-options", "edit"])).max(10).optional(),
+    features: z.array(z.enum(["reschedule", "focus", "add-options", "edit", "new-project"])).max(10).optional(),
   })
   .strict();
 

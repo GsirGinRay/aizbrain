@@ -9,6 +9,7 @@ Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain
 ## Unreleased
 
 - Phone: edit a task's title, date, time, project and notes. Needs this desktop version.
+- Phone: name a new project from the project list when adding or editing a task. Needs this desktop version.
 - Phone: the list opens on today, with overdue tasks folded below it.
 - Phone: new tasks are for today unless you type a date or choose "No date", and show in the list right away.
 

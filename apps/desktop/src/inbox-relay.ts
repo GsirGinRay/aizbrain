@@ -4,10 +4,13 @@
  */
 import {
   INBOX_ACTIONS,
+  PROJECT_NAME_LIMIT,
   SNAPSHOT_NOTES_LIMIT,
   SNAPSHOT_PROJECT_LIMIT,
   SNAPSHOT_TASK_LIMIT,
   SNAPSHOT_TITLE_LIMIT,
+  cleanProjectName,
+  findProjectByName,
   isInboxItemId,
   isValidDateKey,
   parseSnapshot,
@@ -23,6 +26,7 @@ import {
 } from "@second-brain/brain-core";
 import { addDateDays } from "@second-brain/brain-ui";
 import { archiveTask, markMostImportant, scheduleTask } from "./task-actions";
+import { buildProjectCreateChange, type MarkdownChange } from "./vault";
 
 export interface InboxRelayItem {
   id: string;
@@ -36,6 +40,8 @@ export interface InboxRelayItem {
   date?: string;
   /** The project picked for an added task. */
   projectId?: string;
+  /** A project to create for an added task, unless one has this name. */
+  newProject?: string;
   /** The fields an `edit` replaces. */
   changes?: InboxTaskChanges;
 }
@@ -88,9 +94,13 @@ function record(value: unknown): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
+function isNewProject(value: unknown): value is string {
+  return typeof value === "string" && value.length <= PROJECT_NAME_LIMIT && cleanProjectName(value) !== "";
+}
+
 /** The fields of a phone edit; an empty string clears a field. */
 function validateChanges(value: unknown): InboxTaskChanges {
-  const { title, date, time, durationMinutes, projectId, notes, appendNotes, ...unknown } = record(value);
+  const { title, date, time, durationMinutes, projectId, newProject, notes, appendNotes, ...unknown } = record(value);
   const text = (field: unknown) => field === undefined || typeof field === "string";
   if (
     Object.keys(unknown).length > 0
@@ -100,6 +110,7 @@ function validateChanges(value: unknown): InboxTaskChanges {
     || (time !== undefined && !/^(([01]\d|2[0-3]):[0-5]\d)?$/.test(time as string))
     || (durationMinutes !== undefined && (!Number.isInteger(durationMinutes) || (durationMinutes as number) < 1 || (durationMinutes as number) > 1440))
     || (notes !== undefined && appendNotes !== undefined)
+    || (newProject !== undefined && (!isNewProject(newProject) || projectId !== undefined))
   ) {
     throw new Error("Invalid inbox relay item");
   }
@@ -165,6 +176,7 @@ export function validateInboxRelayItems(value: unknown): InboxRelayItem[] {
       || (input.action === "reschedule") !== (input.action !== undefined && input.date !== undefined)
       || (input.action === "edit") !== (input.changes !== undefined)
       || (input.projectId !== undefined && (typeof input.projectId !== "string" || input.projectId === "" || input.action !== undefined))
+      || (input.newProject !== undefined && (!isNewProject(input.newProject) || input.projectId !== undefined || input.action !== undefined))
     ) {
       throw new Error("Invalid inbox relay item");
     }
@@ -175,6 +187,7 @@ export function validateInboxRelayItems(value: unknown): InboxRelayItem[] {
     }
     if (typeof input.date === "string") item.date = input.date;
     if (typeof input.projectId === "string") item.projectId = input.projectId;
+    if (typeof input.newProject === "string") item.newProject = input.newProject;
     if (input.changes !== undefined) item.changes = validateChanges(input.changes);
     return item;
   });
@@ -274,7 +287,7 @@ export function buildTodaySnapshot(
       .sort((left, right) => Number(right.focusToday) - Number(left.focusToday) || left.name.localeCompare(right.name, "zh-Hant"))
       .slice(0, SNAPSHOT_PROJECT_LIMIT)
       .map((project) => ({ id: project.id as string, name: project.name.trim().slice(0, 200) })),
-    features: ["reschedule", "focus", "add-options", "edit"],
+    features: ["reschedule", "focus", "add-options", "edit", "new-project"],
   };
   return parseSnapshot(fitSnapshot(snapshot));
 }
@@ -287,6 +300,39 @@ function fitSnapshot(snapshot: InboxSnapshot): InboxSnapshot {
   const fitted = { ...snapshot, tasks };
   while (tasks.length > 0 && size(fitted) > SNAPSHOT_PLAINTEXT_BYTES) tasks.pop();
   return fitted;
+}
+
+/** Project names the phone asks for, each once. */
+export function newProjectNames(items: readonly InboxRelayItem[]): string[] {
+  const names = new Map<string, string>();
+  for (const item of items) {
+    const name = cleanProjectName(item.newProject ?? item.changes?.newProject ?? "");
+    if (name && !names.has(name.toLowerCase())) names.set(name.toLowerCase(), name);
+  }
+  return [...names.values()];
+}
+
+/** The files to create for the names no project has yet, and the projects as they will be. */
+export function planNewProjects(
+  names: readonly string[],
+  projects: readonly BrainProjectSnapshot[],
+  existingPaths: readonly string[],
+): { projects: BrainProjectSnapshot[]; changes: MarkdownChange[] } {
+  const next = [...projects];
+  const paths = [...existingPaths];
+  const changes: MarkdownChange[] = [];
+  for (const name of names) {
+    if (findProjectByName(next, name)) continue;
+    const id = crypto.randomUUID();
+    const change = buildProjectCreateChange(name, null, null, paths, () => id);
+    paths.push(change.relativePath);
+    changes.push(change);
+    next.push({
+      schemaVersion: 6, id, name, sourcePath: change.relativePath, status: "planning", area: null, priority: null,
+      progress: 0, focusToday: false, startDate: null, endDate: null, completedAt: null, body: "",
+    });
+  }
+  return { projects: next, changes };
 }
 
 /**
@@ -343,6 +389,10 @@ function applyTaskChanges(
   if (changes.date) next = scheduleTask(next, changes.date);
   // A repeating task has to keep a day to repeat from.
   else if (changes.date === "" && !next.recurrence) next = { ...next, taskDate: null, startTime: null };
+  if (changes.newProject) {
+    const project = findProjectByName(projects, changes.newProject);
+    if (project) next = { ...next, projectId: project.id, projectName: project.name };
+  }
   if (changes.projectId === "") next = { ...next, projectId: null, projectName: null };
   else if (changes.projectId) {
     const project = projects.find((entry) => entry.id === changes.projectId);
@@ -379,7 +429,9 @@ export function inboxItemsToTasks(
       const natural = parseTaskText(typed, today);
       const title = (natural?.title.trim() || typed).slice(0, 500);
       const startTime = natural?.time ?? null;
-      const project = item.projectId ? projects.find((entry) => entry.id === item.projectId) : undefined;
+      const project = item.projectId
+        ? projects.find((entry) => entry.id === item.projectId)
+        : item.newProject ? findProjectByName(projects, item.newProject) : undefined;
       const task: BrainTaskSnapshot = {
         schemaVersion: 5,
         id: crypto.randomUUID(),

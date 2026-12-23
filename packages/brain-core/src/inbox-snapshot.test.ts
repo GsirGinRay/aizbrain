@@ -57,7 +57,7 @@ test("optional details, progress, projects and features round-trip", async () =>
     tasks: [{ ...snapshot.tasks[0], recurrence: "every day", notes: "帶收據", moreNotes: true as const }],
     doneToday: 2,
     projects: [{ id: "p1", name: "家務" }],
-    features: ["reschedule", "focus", "add-options", "edit"],
+    features: ["reschedule", "focus", "add-options", "edit", "new-project"],
   });
   const sealed = await sealSnapshot(detailed, fixture.inboxId, fixture.viewKeyBase64Url, 6);
   assert.deepEqual(await openSnapshot(sealed, fixture.inboxId, fixture.viewKeyBase64Url), detailed);

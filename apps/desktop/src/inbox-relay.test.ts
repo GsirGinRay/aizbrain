@@ -5,6 +5,8 @@ import {
   applyInboxItems,
   buildTodaySnapshot,
   inboxItemsToTasks,
+  newProjectNames,
+  planNewProjects,
   notesPreview,
   validateInboxRelayEntitlement,
   qrDataUrl,
@@ -13,6 +15,7 @@ import {
   validateInboxRelayStatus,
   type InboxRelayItem,
 } from "./inbox-relay";
+import { applyDesiredSnapshot } from "./vault";
 
 const TODAY = "2026-10-23";
 
@@ -137,7 +140,7 @@ test("the today snapshot holds open tasks from overdue to seven days ahead, with
   assert.equal(snapshot.today, TODAY);
   assert.equal(snapshot.generatedAt, "2026-10-23T08:00:00.000Z");
   assert.equal(snapshot.doneToday, 1);
-  assert.deepEqual(snapshot.features, ["reschedule", "focus", "add-options", "edit"]);
+  assert.deepEqual(snapshot.features, ["reschedule", "focus", "add-options", "edit", "new-project"]);
   assert.equal(snapshot.tasks.find((task) => task.id === "t8")?.moreNotes, true, "the phone knows there are notes it cannot see");
   assert.deepEqual(snapshot.tasks.map((task) => task.title), ["逾期", "今天最重要", "今天普通", "有筆記", "七天後"]);
   assert.deepEqual(snapshot.tasks[1], {
@@ -247,6 +250,46 @@ test("a task added with a picked date and project goes there", () => {
   assert.equal(added?.projectName, "家務");
   const [unknown] = applyInboxItems([], [item("買蛋", { projectId: "gone" })], TODAY, [project("p1", "家務")]);
   assert.equal(unknown?.projectId, null);
+});
+
+test("a project named on the phone is created once and gets its tasks", () => {
+  const items = validateInboxRelayItems([
+    item("訂場地", { newProject: "春季活動" }),
+    item("寄邀請", { id: "22222222-2222-4222-8222-222222222222", newProject: " 春季活動 " }),
+    item("x", { id: "33333333-3333-4333-8333-333333333333", action: "edit", taskId: base.id!, changes: { newProject: "家務" } }),
+  ]);
+  const names = newProjectNames(items);
+  assert.deepEqual(names, ["春季活動", "家務"]);
+  const plan = planNewProjects(names, [project("p1", "家務")], ["專案/春季活動.md"]);
+  assert.equal(plan.changes.length, 1, "an existing project is used, not copied");
+  assert.notEqual(plan.changes[0]?.relativePath, "專案/春季活動.md");
+  const created = plan.projects.find((entry) => entry.name === "春季活動")!;
+  assert.equal(created.status, "planning");
+  const next = applyInboxItems([base], items, TODAY, plan.projects);
+  assert.deepEqual(next.map((task) => task.projectId), ["p1", created.id, created.id]);
+  assert.equal(planNewProjects(names, plan.projects, []).changes.length, 0, "a retry creates nothing");
+  assert.equal(applyInboxItems([], [items[0]!], TODAY, [])[0]?.title, "訂場地", "the task survives a failed project");
+  for (const bad of [{ newProject: " " }, { newProject: "a", projectId: "p1" }, { newProject: "a", action: "complete" as const, taskId: "t" }]) {
+    assert.throws(() => validateInboxRelayItems([item("x", bad)]));
+  }
+});
+
+test("a phone task is written into the project file it created", () => {
+  const items = [item("訂場地", { newProject: "春季活動", date: TODAY })];
+  const plan = planNewProjects(newProjectNames(items), [], []);
+  const created = plan.changes[0]!;
+  assert.ok(created.operation === "create");
+  const files = [{ relativePath: created.relativePath, sha256: "0".repeat(64), bytesBase64: created.replacementBase64 }];
+  const changes = applyDesiredSnapshot(files, {
+    schemaVersion: 6, tasks: applyInboxItems([], items, TODAY, plan.projects), projects: plan.projects, collections: [], fileHashes: {},
+  }, { tasks: [], projects: plan.projects, collections: [] });
+  assert.equal(changes.length, 1);
+  const change = changes[0]!;
+  assert.equal(change.relativePath, created.relativePath);
+  assert.ok(change.operation !== "delete" && change.replacementBase64);
+  const text = Buffer.from(change.replacementBase64, "base64").toString("utf8");
+  assert.match(text, /^# 春季活動/m);
+  assert.match(text, /- \[ \] #task 訂場地/);
 });
 
 test("phone ticks mark tasks done and other items become new tasks", () => {

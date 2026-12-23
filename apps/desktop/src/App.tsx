@@ -62,7 +62,7 @@ import {
   type DetailTab,
 } from "./entity-detail-dialog";
 import { GlobalShiftMarquee } from "./global-shift-marquee";
-import { applyInboxItems } from "./inbox-relay";
+import { applyInboxItems, newProjectNames, planNewProjects, type InboxRelayItem } from "./inbox-relay";
 import { InboxRelaySettingsCard, useInboxRelay, useTodaySnapshot } from "./inbox-relay-ui";
 import {
   createNativeAdapter,
@@ -324,7 +324,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
   useInboxRelay({
     api: native.inboxRelay,
     ready: Boolean(diagnostics?.selectedVault),
-    write: (items) => persistLocal(applyInboxItems(tasks, items, taipeiDateKey(), projects)),
+    write: async (items) => persistLocal(applyInboxItems(tasks, items, taipeiDateKey(), await createPhoneProjects(items))),
     onReceived: (items) => {
       const completed = items.filter((item) => item.action === "complete").length;
       const changed = items.filter((item) => item.action !== undefined && item.action !== "complete").length;
@@ -1306,6 +1306,28 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
       return null;
     } finally {
       setWorking(false);
+    }
+  }
+
+  /**
+   * Creates the projects phone items name and returns all projects. When that
+   * fails the tasks are still saved, without a project, so one bad name cannot
+   * hold up everything else sent from the phone.
+   */
+  async function createPhoneProjects(items: readonly InboxRelayItem[]): Promise<BrainProjectSnapshot[]> {
+    const names = newProjectNames(items);
+    if (names.length === 0) return projects;
+    let next = projects;
+    try {
+      await queuedVaultWrite((current) => {
+        const plan = planNewProjects(names, current.projects, current.files.map((file) => file.relativePath));
+        next = plan.projects;
+        return plan.changes;
+      });
+      return next;
+    } catch (cause) {
+      setError(t("project.createFailed", { error: describeError(cause, "CREATE_PROJECT_FAILED") }));
+      return projects;
     }
   }
 

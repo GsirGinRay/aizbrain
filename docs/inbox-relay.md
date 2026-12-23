@@ -74,8 +74,8 @@ Plaintext is UTF-8 JSON with this exact key order:
   and tokens from it the same way as quick add.
 - Optional, in this order after `source`: `action` and `taskId` (both or
   neither; see "Today list"), `date` (YYYY-MM-DD; required for `reschedule`,
-  otherwise only on added tasks), `projectId` (added tasks only) and `changes`
-  (`edit` only).
+  otherwise only on added tasks), `projectId` or
+  `newProject` (added tasks only) and `changes` (`edit` only).
 - `source` is `pwa`. `line` and `email` are reserved in the format but no
   sender uses them.
 - The serialized envelope must be at most 4096 bytes.
@@ -158,7 +158,7 @@ a project.
   is on in settings (on by default); `moreNotes` marks tasks with notes the
   phone did not get in full. `projects` lists open projects (id and
   name) for new tasks; `features` lists the phone actions this desktop
-  understands (`reschedule`, `focus`, `add-options`, `edit`), and the phone hides the
+  understands (`reschedule`, `focus`, `add-options`, `edit`, `new-project`), and the phone hides the
   rest. Above 90 KB of plaintext the desktop drops notes, then the furthest
   tasks. It is sealed with AES-256-GCM under
   HKDF-SHA256(view key, salt = inbox id, info = `second-brain-snapshot-v1`),
@@ -171,9 +171,12 @@ a project.
   task done (repeating tasks get their next occurrence), `reschedule` moves it
   to `date` and keeps its time, `focus` makes it today's single most
   important task, and `edit` replaces only the fields in `changes` (`title`,
-  `date`, `time`, `durationMinutes`, `projectId`, `notes`; an empty string
+  `date`, `time`, `durationMinutes`, `projectId`, `newProject`, `notes`; an empty string
   clears a field). `appendNotes` adds to notes the phone saw only in part. The desktop applies changes in `createdAt` order through the
   normal save path and ignores changes to a task that is gone or finished.
+- **New projects.** `newProject` is a name. The desktop uses the project that
+  has it, ignoring case, or creates one with status `planning`. If the file
+  cannot be created the task is saved without a project.
 - **Release order.** Payloads and snapshots are parsed strictly. Deploy the
   phone app before releasing a desktop that sends a new feature name or field.
 - **On the phone.** The list opens on today with overdue tasks folded below. A

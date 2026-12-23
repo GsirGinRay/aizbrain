@@ -38,6 +38,8 @@
           <label class="visually-hidden" for="add-project" data-i18n="projectLabel"></label>
           <select id="add-project" class="chip"></select>
         </div>
+        <label class="visually-hidden" for="add-project-name" data-i18n="newProjectName"></label>
+        <input id="add-project-name" type="text" maxlength="50" pattern=".*\S.*" autocomplete="off" hidden />
         <div class="composer-row">
           <small id="counter"></small>
           <button id="send" type="submit" data-i18n="send"></button>
@@ -134,6 +136,8 @@
           <button id="edit-time-clear" type="button" class="secondary" data-i18n="clear"></button>
         </div>
         <label><span data-i18n="projectLabel"></span><select id="edit-project"></select></label>
+        <label class="visually-hidden" for="edit-project-name" data-i18n="newProjectName"></label>
+        <input id="edit-project-name" type="text" maxlength="50" pattern=".*\S.*" autocomplete="off" hidden />
         <label><span id="edit-notes-label"></span><textarea id="edit-notes" rows="4" maxlength="600"></textarea></label>
         <p id="edit-error" class="edit-error" role="alert" hidden></p>
         <div class="sheet-actions">

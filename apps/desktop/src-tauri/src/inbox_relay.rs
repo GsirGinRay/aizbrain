@@ -315,6 +315,8 @@ pub struct DeliveredItem {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub new_project: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub changes: Option<InboxChanges>,
 }
 
@@ -404,6 +406,7 @@ impl Session {
                     task_id: payload.task_id,
                     date: payload.date,
                     project_id: payload.project_id,
+                    new_project: payload.new_project,
                     changes: payload.changes,
                 });
                 (self.notify)(ITEMS_EVENT);

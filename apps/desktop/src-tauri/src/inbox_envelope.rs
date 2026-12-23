@@ -50,6 +50,9 @@ pub struct InboxPayload {
     /// The project of an added task.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
+    /// A project to create, unless one has this name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_project: Option<String>,
     /// The fields an `edit` replaces.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changes: Option<InboxChanges>,
@@ -69,6 +72,9 @@ pub struct InboxChanges {
     pub duration_minutes: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
+    /// A project to create, unless one has this name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_project: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -91,6 +97,10 @@ fn is_date_key(value: &str) -> bool {
             4 | 7 => byte == b'-',
             _ => byte.is_ascii_digit(),
         })
+}
+
+fn is_project_name(value: &str) -> bool {
+    !value.trim().is_empty() && value.chars().count() <= 100 && !value.contains(char::is_control)
 }
 
 fn is_time(value: &str) -> bool {
@@ -116,6 +126,7 @@ impl InboxChanges {
             || self.time.is_some()
             || self.duration_minutes.is_some()
             || self.project_id.is_some()
+            || self.new_project.is_some()
             || self.notes.is_some()
             || self.append_notes.is_some();
         any && self.title.as_deref().map_or(true, |title| {
@@ -127,6 +138,8 @@ impl InboxChanges {
                 .duration_minutes
                 .map_or(true, |minutes| (1..=1440).contains(&minutes))
             && !(self.notes.is_some() && self.append_notes.is_some())
+            && !(self.project_id.is_some() && self.new_project.is_some())
+            && self.new_project.as_deref().map_or(true, is_project_name)
     }
 }
 
@@ -212,6 +225,12 @@ fn validate_payload(payload: InboxPayload) -> Result<InboxPayload, NativeError> 
         || (payload.action == Some(InboxAction::Reschedule))
             != (payload.action.is_some() && payload.date.is_some())
         || (payload.action.is_some() && payload.project_id.is_some())
+        || (payload.new_project.is_some()
+            && (payload.action.is_some() || payload.project_id.is_some()))
+        || payload
+            .new_project
+            .as_deref()
+            .is_some_and(|name| !is_project_name(name))
         || payload
             .project_id
             .as_ref()
@@ -479,6 +498,11 @@ mod tests {
         );
         let added = open(r#","date":"2026-10-25","projectId":"p1""#).unwrap();
         assert_eq!(added.project_id.as_deref(), Some("p1"));
+        let named = open(r#","newProject":"新專案""#).unwrap();
+        assert_eq!(named.new_project.as_deref(), Some("新專案"));
+        assert!(open(r#","newProject":" ""#).is_err());
+        assert!(open(r#","newProject":"a","projectId":"p1""#).is_err());
+        assert!(open(&format!(r#","action":"focus"{task},"newProject":"a""#)).is_err());
         assert!(open(&format!(r#","action":"reschedule"{task}"#)).is_err());
         assert!(open(&format!(
             r#","action":"complete"{task},"date":"2026-10-24""#
@@ -509,6 +533,7 @@ mod tests {
             r#"{"durationMinutes":0}"#,
             r#"{"notes":"a","appendNotes":"b"}"#,
             r#"{"status":"done"}"#,
+            r#"{"newProject":"a","projectId":"p1"}"#,
         ] {
             assert!(edit(bad).is_err(), "{bad}");
         }
