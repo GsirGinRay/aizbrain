@@ -9,11 +9,13 @@ import {
   isInboxId,
   isViewKey,
   openSnapshot,
+  parseTaskText,
   sealInboxItem,
   type InboxAction,
   type InboxEnvelope,
   type InboxPayload,
   type InboxSnapshot,
+  type InboxTaskChanges,
   type SnapshotTask,
 } from "@second-brain/brain-core";
 
@@ -40,6 +42,8 @@ export interface OutboxEntry {
   date?: string;
   /** The project picked for a new task. */
   projectId?: string;
+  /** The fields an edit replaces. */
+  changes?: InboxTaskChanges;
   /** Not sent before this time (ms since the epoch), so it can still be undone. */
   holdUntil?: number;
 }
@@ -147,6 +151,7 @@ function entryPayload(entry: EntryFields): InboxPayload {
     ...(entry.action ? { action: entry.action, taskId: entry.taskId } : {}),
     ...(entry.date ? { date: entry.date } : {}),
     ...(entry.projectId ? { projectId: entry.projectId } : {}),
+    ...(entry.changes ? { changes: entry.changes } : {}),
   };
 }
 
@@ -186,6 +191,64 @@ export interface TaskChange {
   action: InboxAction;
   /** Required for `reschedule`. */
   date?: string;
+  /** Required for `edit`. */
+  changes?: InboxTaskChanges;
+}
+
+/**
+ * When a new task is due: `auto` follows a date typed in the text and is today
+ * without one, `none` leaves it to the idea inbox.
+ */
+export type AddDateChoice = "auto" | "today" | "tomorrow" | "none" | (string & {});
+
+export function resolveAddDate(choice: AddDateChoice, text: string, today: string): string | undefined {
+  if (choice === "none") return undefined;
+  if (choice === "today") return today;
+  if (choice === "tomorrow") return addDays(today, 1);
+  if (choice !== "auto") return choice;
+  return parseTaskText(text.trim().split("\n")[0] ?? "", today)?.date ?? today;
+}
+
+/** What the edit form holds; an empty string means none. */
+export interface TaskDraft {
+  title: string;
+  date: string;
+  time: string;
+  durationMinutes: number | null;
+  /** A project id, or null when the project is not one of the choices. */
+  projectId: string | null;
+  notes: string;
+}
+
+export function draftFromTask(task: SnapshotTask, projects: readonly { id: string; name: string }[]): TaskDraft {
+  return {
+    title: task.title,
+    date: task.date ?? "",
+    time: task.time ?? "",
+    durationMinutes: task.durationMinutes,
+    projectId: task.project ? (projects.find((project) => project.name === task.project)?.id ?? null) : "",
+    // With more notes on the computer the field only adds to them.
+    notes: task.moreNotes ? "" : (task.notes ?? ""),
+  };
+}
+
+/** Only what was changed in the form, so an edit cannot undo other changes made on the computer. */
+export function changesFromDraft(task: SnapshotTask, before: TaskDraft, after: TaskDraft): InboxTaskChanges | null {
+  const changes: InboxTaskChanges = {};
+  const title = after.title.replace(/\s+/g, " ").trim();
+  if (title && title !== before.title) changes.title = title;
+  if (after.date !== before.date) changes.date = after.date;
+  if (after.time !== before.time) changes.time = after.time;
+  if (after.time && after.durationMinutes && after.durationMinutes !== before.durationMinutes) {
+    changes.durationMinutes = after.durationMinutes;
+  }
+  if (after.projectId !== null && after.projectId !== before.projectId) changes.projectId = after.projectId;
+  const notes = after.notes.replace(/\r\n?/g, "\n").trim();
+  if (notes !== before.notes) {
+    if (!task.moreNotes) changes.notes = notes;
+    else if (notes) changes.appendNotes = notes;
+  }
+  return Object.keys(changes).length ? changes : null;
 }
 
 /**
@@ -206,6 +269,7 @@ export async function createChangeEntry(
     action: change.action,
     taskId: task.id,
     ...(change.action === "reschedule" && change.date ? { date: change.date } : {}),
+    ...(change.action === "edit" && change.changes ? { changes: change.changes } : {}),
   };
   const entry: OutboxEntry = { ...fields, state: "queued", envelope: await seal(pairing, fields) };
   return holdMs > 0 ? { ...entry, holdUntil: now.getTime() + holdMs } : entry;
@@ -375,6 +439,51 @@ export interface LocalView {
   doneLocally: number;
 }
 
+/** Tasks added on this phone that the computer has not received; they cannot be opened yet. */
+const LOCAL_TASK = "local:";
+
+export function isLocalTask(task: Pick<SnapshotTask, "id">): boolean {
+  return task.id.startsWith(LOCAL_TASK);
+}
+
+function addedTask(entry: OutboxEntry, snapshot: InboxSnapshot, today: string): SnapshotTask {
+  const typed = entry.text.split("\n")[0]?.trim() ?? "";
+  const parsed = parseTaskText(typed, today);
+  return {
+    id: `${LOCAL_TASK}${entry.id}`,
+    title: parsed?.title.trim() || typed,
+    date: entry.date ?? parsed?.date ?? (parsed?.time ? today : null),
+    time: parsed?.time ?? null,
+    durationMinutes: parsed?.time ? (parsed.durationMinutes ?? 30) : null,
+    priority: "normal",
+    status: "todo",
+    project: snapshot.projects?.find((project) => project.id === entry.projectId)?.name ?? null,
+  };
+}
+
+function editedTask(task: SnapshotTask, changes: InboxTaskChanges, snapshot: InboxSnapshot, today: string): void {
+  if (changes.title) task.title = changes.title;
+  if (changes.durationMinutes) task.durationMinutes = changes.durationMinutes;
+  if (changes.time !== undefined) {
+    task.time = changes.time || null;
+    task.durationMinutes = changes.time ? (task.durationMinutes ?? 30) : null;
+    task.date ??= today;
+  }
+  if (changes.date) task.date = changes.date;
+  else if (changes.date === "" && !task.recurrence) {
+    task.date = null;
+    task.time = null;
+    task.durationMinutes = null;
+  }
+  if (changes.projectId !== undefined) {
+    task.project = snapshot.projects?.find((project) => project.id === changes.projectId)?.name ?? null;
+  }
+  if (changes.notes !== undefined) {
+    if (changes.notes) task.notes = changes.notes;
+    else delete task.notes;
+  }
+}
+
 /**
  * Shows changes made on this phone right away. A change counts until the
  * computer publishes a snapshot newer than it, which already includes it.
@@ -403,25 +512,35 @@ export function applyLocalChanges(snapshot: InboxSnapshot, entries: readonly Out
       }
       target.priority = "highest";
       target.date = today;
+    } else if (change.action === "edit" && change.changes) {
+      editedTask(target, change.changes, snapshot, today);
     }
+  }
+  for (const entry of entries) {
+    // Unsent tasks cannot be in any snapshot yet, however new it is.
+    if (entry.action || entry.state === "failed" || (entry.state === "sent" && Date.parse(entry.createdAt) <= generated)) continue;
+    const task = addedTask(entry, snapshot, today);
+    tasks.push(task);
+    pending.add(task.id);
   }
   return { snapshot: { ...snapshot, tasks }, pending, doneLocally };
 }
 
 export interface ViewOptions {
-  /** Days after today to show: 3 or 7. */
-  days: 3 | 7;
+  /** Days after today to show: today only, 3 or 7. */
+  days: 0 | 3 | 7;
   /** Only this project's tasks, by name; null for all. */
   project: string | null;
 }
 
-const DEFAULT_VIEW: ViewOptions = { days: 3, project: null };
+const DEFAULT_VIEW: ViewOptions = { days: 0, project: null };
 
 export function loadView(store: KeyValueStore): ViewOptions {
   try {
-    const value = JSON.parse(store.getItem(VIEW_KEY) ?? "null") as Partial<ViewOptions> | null;
+    const value = JSON.parse(store.getItem(VIEW_KEY) ?? "null") as (Partial<ViewOptions> & { v?: number }) | null;
     return {
-      days: value?.days === 7 ? 7 : 3,
+      // Before v2 the list always opened on 3 days, so that was not a choice.
+      days: value?.v === 2 && (value.days === 3 || value.days === 7) ? value.days : 0,
       project: typeof value?.project === "string" && value.project !== "" ? value.project : null,
     };
   } catch {
@@ -430,7 +549,7 @@ export function loadView(store: KeyValueStore): ViewOptions {
 }
 
 export function saveView(store: KeyValueStore, view: ViewOptions): void {
-  store.setItem(VIEW_KEY, JSON.stringify(view));
+  store.setItem(VIEW_KEY, JSON.stringify({ v: 2, ...view }));
 }
 
 export interface TodayGroups {

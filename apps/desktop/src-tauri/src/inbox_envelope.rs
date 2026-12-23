@@ -50,6 +50,29 @@ pub struct InboxPayload {
     /// The project of an added task.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
+    /// The fields an `edit` replaces.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changes: Option<InboxChanges>,
+}
+
+/// Absent fields stay as they are; an empty string clears a field.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+pub struct InboxChanges {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub date: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_minutes: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notes: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub append_notes: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,6 +81,7 @@ pub enum InboxAction {
     Complete,
     Reschedule,
     Focus,
+    Edit,
 }
 
 fn is_date_key(value: &str) -> bool {
@@ -67,6 +91,43 @@ fn is_date_key(value: &str) -> bool {
             4 | 7 => byte == b'-',
             _ => byte.is_ascii_digit(),
         })
+}
+
+fn is_time(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    bytes.len() == 5
+        && bytes.iter().enumerate().all(|(index, &byte)| match index {
+            2 => byte == b':',
+            _ => byte.is_ascii_digit(),
+        })
+        && &value[..2] < "24"
+        && &value[3..] < "60"
+}
+
+impl InboxChanges {
+    fn is_valid(&self) -> bool {
+        let cleared_or = |value: &Option<String>, check: fn(&str) -> bool| {
+            value
+                .as_deref()
+                .map_or(true, |value| value.is_empty() || check(value))
+        };
+        let any = self.title.is_some()
+            || self.date.is_some()
+            || self.time.is_some()
+            || self.duration_minutes.is_some()
+            || self.project_id.is_some()
+            || self.notes.is_some()
+            || self.append_notes.is_some();
+        any && self.title.as_deref().map_or(true, |title| {
+            !title.trim().is_empty() && !title.contains(['\r', '\n'])
+        }) && cleared_or(&self.date, is_date_key)
+            && cleared_or(&self.time, is_time)
+            && cleared_or(&self.project_id, |id| id.len() <= 100)
+            && self
+                .duration_minutes
+                .map_or(true, |minutes| (1..=1440).contains(&minutes))
+            && !(self.notes.is_some() && self.append_notes.is_some())
+    }
 }
 
 pub fn is_inbox_id(value: &str) -> bool {
@@ -155,6 +216,11 @@ fn validate_payload(payload: InboxPayload) -> Result<InboxPayload, NativeError> 
             .project_id
             .as_ref()
             .is_some_and(|id| id.is_empty() || id.len() > 100)
+        || (payload.action == Some(InboxAction::Edit)) != payload.changes.is_some()
+        || payload
+            .changes
+            .as_ref()
+            .is_some_and(|changes| !changes.is_valid())
     {
         return Err(NativeError::InvalidRequest);
     }
@@ -421,6 +487,36 @@ mod tests {
         assert!(open(&format!(r#","action":"focus"{task},"projectId":"p1""#)).is_err());
         assert!(open(r#","date":"10/24/2026""#).is_err());
         assert!(open(&format!(r#","action":"delete"{task}"#)).is_err());
+
+        let edit = |changes: &str| open(&format!(r#","action":"edit"{task},"changes":{changes}"#));
+        let edited = edit(r#"{"title":"新標題","date":"","time":"09:30","durationMinutes":45}"#)
+            .unwrap()
+            .changes
+            .unwrap();
+        assert_eq!(edited.title.as_deref(), Some("新標題"));
+        assert_eq!(edited.date.as_deref(), Some(""));
+        assert_eq!(edited.duration_minutes, Some(45));
+        assert_eq!(
+            serde_json::to_value(&edited).unwrap(),
+            serde_json::json!({"title":"新標題","date":"","time":"09:30","durationMinutes":45})
+        );
+        for bad in [
+            "{}",
+            r#"{"title":"  "}"#,
+            r#"{"title":"a\nb"}"#,
+            r#"{"date":"tomorrow"}"#,
+            r#"{"time":"24:00"}"#,
+            r#"{"durationMinutes":0}"#,
+            r#"{"notes":"a","appendNotes":"b"}"#,
+            r#"{"status":"done"}"#,
+        ] {
+            assert!(edit(bad).is_err(), "{bad}");
+        }
+        assert!(open(&format!(r#","action":"edit"{task}"#)).is_err());
+        assert!(open(&format!(
+            r#","action":"focus"{task},"changes":{{"title":"x"}}"#
+        ))
+        .is_err());
     }
 
     #[test]

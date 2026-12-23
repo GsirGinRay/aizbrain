@@ -54,10 +54,10 @@ test("snapshot contents and envelopes are validated", () => {
 test("optional details, progress, projects and features round-trip", async () => {
   const detailed = parseSnapshot({
     ...snapshot,
-    tasks: [{ ...snapshot.tasks[0], recurrence: "every day", notes: "帶收據" }],
+    tasks: [{ ...snapshot.tasks[0], recurrence: "every day", notes: "帶收據", moreNotes: true as const }],
     doneToday: 2,
     projects: [{ id: "p1", name: "家務" }],
-    features: ["reschedule", "focus", "add-options"],
+    features: ["reschedule", "focus", "add-options", "edit"],
   });
   const sealed = await sealSnapshot(detailed, fixture.inboxId, fixture.viewKeyBase64Url, 6);
   assert.deepEqual(await openSnapshot(sealed, fixture.inboxId, fixture.viewKeyBase64Url), detailed);

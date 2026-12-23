@@ -30,6 +30,7 @@
         <div id="composer-options" class="chips" hidden>
           <button type="button" class="chip" data-add-date="today" data-i18n="today"></button>
           <button type="button" class="chip" data-add-date="tomorrow" data-i18n="tomorrow"></button>
+          <button type="button" class="chip" data-add-date="none" data-i18n="noDateChip"></button>
           <label class="chip chip-date">
             <span id="add-date-label" data-i18n="pickDate"></span>
             <input id="add-date" type="date" />
@@ -55,6 +56,7 @@
         </div>
         <div id="view-bar" class="view-bar" hidden>
           <div class="segmented" role="group">
+            <button type="button" data-days="0" data-i18n="days0"></button>
             <button type="button" data-days="3" data-i18n="days3"></button>
             <button type="button" data-days="7" data-i18n="days7"></button>
           </div>
@@ -95,6 +97,7 @@
 
     <dialog id="task-sheet" class="sheet" aria-labelledby="sheet-title">
       <div class="sheet-grip" aria-hidden="true"></div>
+      <div id="sheet-view" class="sheet-body">
       <h2 id="sheet-title"></h2>
       <p id="sheet-pending" class="pending-badge" data-i18n="pendingSync" hidden></p>
       <dl id="sheet-details"></dl>
@@ -102,7 +105,9 @@
       <div class="sheet-actions">
         <button id="sheet-complete" type="button" data-i18n="markDone"></button>
         <button id="sheet-focus" type="button" class="secondary" data-i18n="setFocus"></button>
+        <button id="sheet-edit" type="button" class="secondary" data-i18n="edit"></button>
       </div>
+      <p id="sheet-edit-hint" class="hint" data-i18n="editNeedsUpdate" hidden></p>
       <div id="sheet-move" class="sheet-move">
         <h3 data-i18n="moveTo"></h3>
         <div class="chips">
@@ -116,6 +121,26 @@
         </div>
       </div>
       <button id="sheet-close" type="button" class="secondary sheet-close" data-i18n="close"></button>
+      </div>
+      <form id="edit-form" class="sheet-body" hidden>
+        <label><span data-i18n="titleLabel"></span><textarea id="edit-title" rows="2" maxlength="200" required></textarea></label>
+        <div class="edit-row">
+          <label><span data-i18n="date"></span><input id="edit-date" type="date" /></label>
+          <button id="edit-date-clear" type="button" class="secondary" data-i18n="clear"></button>
+        </div>
+        <div class="edit-row">
+          <label><span data-i18n="time"></span><input id="edit-time" type="time" /></label>
+          <label><span data-i18n="duration"></span><input id="edit-duration" type="number" inputmode="numeric" min="1" max="1440" step="1" /></label>
+          <button id="edit-time-clear" type="button" class="secondary" data-i18n="clear"></button>
+        </div>
+        <label><span data-i18n="projectLabel"></span><select id="edit-project"></select></label>
+        <label><span id="edit-notes-label"></span><textarea id="edit-notes" rows="4" maxlength="600"></textarea></label>
+        <p id="edit-error" class="edit-error" role="alert" hidden></p>
+        <div class="sheet-actions">
+          <button id="edit-cancel" type="button" class="secondary" data-i18n="cancel"></button>
+          <button type="submit" data-i18n="save"></button>
+        </div>
+      </form>
     </dialog>
 
     <div id="toast" class="toast" role="status" hidden>

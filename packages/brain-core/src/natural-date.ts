@@ -1,4 +1,4 @@
-import { formatRecurrence, nextOccurrence, parseRecurrence, type RecurrenceRule } from "@second-brain/brain-core";
+import { formatRecurrence, nextOccurrence, parseRecurrence, type RecurrenceRule } from "./recurrence";
 
 /**
  * Pure natural-language date / time / duration extraction for quick-add task
@@ -661,4 +661,13 @@ export function parseNaturalDate(input: string, today: string, options: NaturalD
     matchedText: spans.map((span) => span.text).join(" "),
     spans,
   };
+}
+
+/** Task text as quick add and the phone read it: a duration only counts with a start time, otherwise its words stay. */
+export function parseTaskText(text: string, today: string): NaturalDateMatch | null {
+  const parsed = parseNaturalDate(text, today);
+  if (parsed?.durationMinutes && !parsed.time) {
+    return parseNaturalDate(text, today, { kinds: ["date", "time", "recurrence"] });
+  }
+  return parsed;
 }

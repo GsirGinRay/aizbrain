@@ -74,7 +74,8 @@ Plaintext is UTF-8 JSON with this exact key order:
   and tokens from it the same way as quick add.
 - Optional, in this order after `source`: `action` and `taskId` (both or
   neither; see "Today list"), `date` (YYYY-MM-DD; required for `reschedule`,
-  otherwise only on added tasks) and `projectId` (added tasks only).
+  otherwise only on added tasks), `projectId` (added tasks only) and `changes`
+  (`edit` only).
 - `source` is `pwa`. `line` and `email` are reserved in the format but no
   sender uses them.
 - The serialized envelope must be at most 4096 bytes.
@@ -154,9 +155,10 @@ a project.
   the open ones dated up to 7 days ahead, with id, title, date, time,
   duration, priority, status, project name and repeat rule. The first 200
   characters of a task's notes are added only while "show notes on the phone"
-  is on in settings (on by default). `projects` lists open projects (id and
+  is on in settings (on by default); `moreNotes` marks tasks with notes the
+  phone did not get in full. `projects` lists open projects (id and
   name) for new tasks; `features` lists the phone actions this desktop
-  understands (`reschedule`, `focus`, `add-options`), and the phone hides the
+  understands (`reschedule`, `focus`, `add-options`, `edit`), and the phone hides the
   rest. Above 90 KB of plaintext the desktop drops notes, then the furthest
   tasks. It is sealed with AES-256-GCM under
   HKDF-SHA256(view key, salt = inbox id, info = `second-brain-snapshot-v1`),
@@ -167,10 +169,16 @@ a project.
 - **Changes.** A change is an ordinary inbox item whose payload adds
   `"action"` and `"taskId"` (the text is the task title): `complete` marks the
   task done (repeating tasks get their next occurrence), `reschedule` moves it
-  to `date` and keeps its time, and `focus` makes it today's single most
-  important task. The desktop applies changes in `createdAt` order through the
+  to `date` and keeps its time, `focus` makes it today's single most
+  important task, and `edit` replaces only the fields in `changes` (`title`,
+  `date`, `time`, `durationMinutes`, `projectId`, `notes`; an empty string
+  clears a field). `appendNotes` adds to notes the phone saw only in part. The desktop applies changes in `createdAt` order through the
   normal save path and ignores changes to a task that is gone or finished.
-- **On the phone.** A change shows at once and is marked "waiting for your
+- **Release order.** Payloads and snapshots are parsed strictly. Deploy the
+  phone app before releasing a desktop that sends a new feature name or field.
+- **On the phone.** The list opens on today with overdue tasks folded below. A
+  new task is for today unless its text names a date or "No date" is chosen,
+  and shows in the list before the computer has it. A change shows at once and is marked "waiting for your
   computer" until a snapshot newer than the change arrives. It waits 5
   seconds in the outbox before it is sent, so the toast can undo it.
 - **Entitlement.** The desktop asks for a code for the user's Skool email. The

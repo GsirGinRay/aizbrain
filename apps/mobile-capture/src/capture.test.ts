@@ -6,13 +6,16 @@ import { importInboxPrivateKey, openInboxItem, type InboxSnapshot, type Snapshot
 import {
   addDays,
   applyLocalChanges,
+  changesFromDraft,
   classifyStatus,
   createChangeEntry,
   createEntry,
+  draftFromTask,
   effectiveToday,
   endTime,
   fetchSnapshot,
   groupSnapshot,
+  isLocalTask,
   loadView,
   nextMonday,
   saveView,
@@ -26,6 +29,7 @@ import {
   loadPairing,
   parsePairingFragment,
   resealQueued,
+  resolveAddDate,
   saveOutbox,
   savePairing,
   type Fetcher,
@@ -262,7 +266,8 @@ test("the today list groups the focus task, overdue, a timeline and coming days"
       task("done", "2026-10-23", { status: "done" }),
     ],
   };
-  const groups = groupSnapshot(snapshot);
+  const groups = groupSnapshot(snapshot, { days: 3, project: null });
+  assert.deepEqual(groupSnapshot(snapshot).upcoming, [], "the list opens on today only");
   assert.equal(groups.focus?.id, "focus");
   assert.deepEqual(groups.today.map((item) => item.id), ["morning", "late-day", "untimed"]);
   assert.deepEqual(groups.overdue.map((item) => item.id), ["late"]);
@@ -315,6 +320,54 @@ test("changes made on the phone show until a newer snapshot includes them", asyn
   assert.equal(newer.pending.size, 0);
 });
 
+test("a new task is for today unless the text or a chip says otherwise", () => {
+  const today = "2026-10-23";
+  assert.equal(resolveAddDate("auto", "買牛奶", today), today);
+  assert.equal(resolveAddDate("auto", "明天下午三點 繳電話費", today), "2026-10-24");
+  assert.equal(resolveAddDate("auto", "下午三點 開會", today), today);
+  assert.equal(resolveAddDate("auto", "買牛奶\n明天要喝", today), today, "only the title is read for dates");
+  assert.equal(resolveAddDate("today", "明天 買牛奶", today), today);
+  assert.equal(resolveAddDate("tomorrow", "", today), "2026-10-24");
+  assert.equal(resolveAddDate("2026-11-01", "", today), "2026-11-01");
+  assert.equal(resolveAddDate("none", "買牛奶", today), undefined);
+});
+
+test("an edit carries only the changed fields and survives sealing", async () => {
+  const projects = [{ id: "p1", name: "家務" }, { id: "p2", name: "工作" }];
+  const original = task("t", "2026-10-23", { title: "買牛奶", time: "09:00", durationMinutes: 30, project: "家務", notes: "全脂" });
+  const before = draftFromTask(original, projects);
+  assert.equal(changesFromDraft(original, before, { ...before }), null);
+  assert.equal(changesFromDraft(original, before, { ...before, title: "  " }), null);
+  const changes = changesFromDraft(original, before, { ...before, title: "買豆漿", date: "", time: "", projectId: "p2", notes: "" });
+  assert.deepEqual(changes, { title: "買豆漿", date: "", time: "", projectId: "p2", notes: "" });
+  const partial = { ...original, moreNotes: true as const, project: "已結束" };
+  const partialDraft = draftFromTask(partial, projects);
+  assert.equal(partialDraft.notes, "");
+  assert.equal(partialDraft.projectId, null);
+  assert.deepEqual(changesFromDraft(partial, partialDraft, { ...partialDraft, notes: "補充" }), { appendNotes: "補充" });
+
+  const entry = await createChangeEntry(pairing, original, { action: "edit", changes: changes! }, new Date("2026-10-23T09:30:00.000Z"));
+  const moved: Pairing = { ...pairing, inboxId: "BBECAwQFBgcICQoLDA0ODw" };
+  assert.deepEqual((await open((await resealQueued(moved, [entry]))[0]!, moved)).changes, changes);
+  const view = applyLocalChanges({ ...base, generatedAt: "2026-10-23T09:00:00.000Z", projects, tasks: [original] }, [entry]);
+  assert.deepEqual(view.snapshot.tasks[0], { ...task("t", null), title: "買豆漿", project: "工作" });
+  assert.ok(view.pending.has("t"));
+  await assert.rejects(createChangeEntry(pairing, original, { action: "edit", changes: { notes: "字".repeat(1_200) } }));
+});
+
+test("new tasks show at once until the computer has them", async () => {
+  const snapshot: InboxSnapshot = { ...base, generatedAt: "2026-10-23T09:00:00.000Z", tasks: [] };
+  const entry = await createEntry(pairing, "下午三點 開會\n帶電腦", new Date("2026-10-23T09:30:00.000Z"), { date: "2026-10-23" });
+  const [added] = groupSnapshot(applyLocalChanges(snapshot, [entry]).snapshot).today;
+  assert.equal(added?.title, "開會");
+  assert.equal(added?.time, "15:00");
+  assert.ok(isLocalTask(added!));
+  const newer = { ...snapshot, generatedAt: "2026-10-23T10:00:00.000Z" };
+  assert.equal(applyLocalChanges(newer, [entry]).snapshot.tasks.length, 1, "an unsent task stays visible");
+  assert.equal(applyLocalChanges(newer, [{ ...entry, state: "sent" }]).snapshot.tasks.length, 0);
+  assert.equal(applyLocalChanges(snapshot, [{ ...entry, state: "failed" }]).snapshot.tasks.length, 0);
+});
+
 test("a snapshot from yesterday is read against the phone's today", () => {
   const snapshot: InboxSnapshot = { ...base, today: "2026-10-22", doneToday: 4, tasks: [task("y", "2026-10-22")] };
   const today = effectiveToday(snapshot, new Date(2026, 9, 23, 8));
@@ -330,11 +383,13 @@ test("date helpers and the saved view", () => {
   assert.equal(nextMonday("2026-10-26"), "2026-11-02");
   assert.equal(endTime("23:45", 30), "00:15");
   const store = memoryStore();
-  assert.deepEqual(loadView(store), { days: 3, project: null });
+  assert.deepEqual(loadView(store), { days: 0, project: null });
+  store.setItem("second-brain.capture.view", JSON.stringify({ days: 3, project: "家務" }));
+  assert.deepEqual(loadView(store), { days: 0, project: "家務" }, "the old default of 3 days moves to today");
   saveView(store, { days: 7, project: "家務" });
   assert.deepEqual(loadView(store), { days: 7, project: "家務" });
   store.setItem("second-brain.capture.view", "{bad");
-  assert.deepEqual(loadView(store), { days: 3, project: null });
+  assert.deepEqual(loadView(store), { days: 0, project: null });
 });
 
 test("a newer deploy is found by the module script in the page", () => {

@@ -8,7 +8,7 @@
 
 use crate::canonical::DeviceCanonicalRequest;
 use crate::error::NativeError;
-use crate::inbox_envelope::{self, InboxAction, InboxEnvelope, InboxSource};
+use crate::inbox_envelope::{self, InboxAction, InboxChanges, InboxEnvelope, InboxSource};
 use crate::key_store::{protect_key, unprotect_key};
 use crate::AppState;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
@@ -314,6 +314,8 @@ pub struct DeliveredItem {
     pub date: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub changes: Option<InboxChanges>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
@@ -402,6 +404,7 @@ impl Session {
                     task_id: payload.task_id,
                     date: payload.date,
                     project_id: payload.project_id,
+                    changes: payload.changes,
                 });
                 (self.notify)(ITEMS_EVENT);
             }

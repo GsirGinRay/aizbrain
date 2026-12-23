@@ -11,16 +11,17 @@ import {
   isInboxItemId,
   isValidDateKey,
   parseSnapshot,
+  parseTaskText,
   rankForIndex,
   type BrainProjectSnapshot,
   type BrainTaskSnapshot,
   type InboxAction,
   type InboxSnapshot,
   type InboxSource,
+  type InboxTaskChanges,
   type SnapshotTask,
 } from "@second-brain/brain-core";
 import { addDateDays } from "@second-brain/brain-ui";
-import { parseNaturalDate } from "./natural-date";
 import { archiveTask, markMostImportant, scheduleTask } from "./task-actions";
 
 export interface InboxRelayItem {
@@ -35,6 +36,8 @@ export interface InboxRelayItem {
   date?: string;
   /** The project picked for an added task. */
   projectId?: string;
+  /** The fields an `edit` replaces. */
+  changes?: InboxTaskChanges;
 }
 
 /** The paid phone "today" list, or the relay's reason for refusing a request. */
@@ -83,6 +86,24 @@ function record(value: unknown): Record<string, unknown> {
     throw new Error("Invalid inbox relay response");
   }
   return value as Record<string, unknown>;
+}
+
+/** The fields of a phone edit; an empty string clears a field. */
+function validateChanges(value: unknown): InboxTaskChanges {
+  const { title, date, time, durationMinutes, projectId, notes, appendNotes, ...unknown } = record(value);
+  const text = (field: unknown) => field === undefined || typeof field === "string";
+  if (
+    Object.keys(unknown).length > 0
+    || ![title, date, time, projectId, notes, appendNotes].every(text)
+    || (title !== undefined && (title as string).trim() === "")
+    || (date !== undefined && date !== "" && !isValidDateKey(date as string))
+    || (time !== undefined && !/^(([01]\d|2[0-3]):[0-5]\d)?$/.test(time as string))
+    || (durationMinutes !== undefined && (!Number.isInteger(durationMinutes) || (durationMinutes as number) < 1 || (durationMinutes as number) > 1440))
+    || (notes !== undefined && appendNotes !== undefined)
+  ) {
+    throw new Error("Invalid inbox relay item");
+  }
+  return value as InboxTaskChanges;
 }
 
 function count(value: unknown): number {
@@ -142,6 +163,7 @@ export function validateInboxRelayItems(value: unknown): InboxRelayItem[] {
       || (input.action !== undefined) !== (typeof input.taskId === "string" && input.taskId !== "")
       || (input.date !== undefined && (typeof input.date !== "string" || !isValidDateKey(input.date)))
       || (input.action === "reschedule") !== (input.action !== undefined && input.date !== undefined)
+      || (input.action === "edit") !== (input.changes !== undefined)
       || (input.projectId !== undefined && (typeof input.projectId !== "string" || input.projectId === "" || input.action !== undefined))
     ) {
       throw new Error("Invalid inbox relay item");
@@ -153,6 +175,7 @@ export function validateInboxRelayItems(value: unknown): InboxRelayItem[] {
     }
     if (typeof input.date === "string") item.date = input.date;
     if (typeof input.projectId === "string") item.projectId = input.projectId;
+    if (input.changes !== undefined) item.changes = validateChanges(input.changes);
     return item;
   });
 }
@@ -179,6 +202,14 @@ const SNAPSHOT_UPCOMING_DAYS = 7;
 const SNAPSHOT_PLAINTEXT_BYTES = 90_000;
 const PRIORITY_ORDER: Record<BrainTaskSnapshot["priority"], number> = { highest: 0, high: 1, medium: 2, normal: 3, low: 4 };
 const CLOSED_PROJECTS = new Set(["done", "archived"]);
+
+/** What the phone gets of a task's notes, and whether that is less than all of them. */
+function snapshotNotes(body: string | undefined, includeNotes: boolean): Pick<SnapshotTask, "notes" | "moreNotes"> {
+  const full = (body ?? "").replace(/\r\n?/g, "\n").trim();
+  if (!full) return {};
+  const notes = includeNotes ? notesPreview(body) : undefined;
+  return { ...(notes ? { notes } : {}), ...(notes === full ? {} : { moreNotes: true }) };
+}
 
 /** The first characters of a task's notes, cut on a whole character. */
 export function notesPreview(body: string | undefined): string | undefined {
@@ -230,7 +261,7 @@ export function buildTodaySnapshot(
       status: task.status,
       project: task.projectName ? task.projectName.slice(0, 200) : null,
       ...(task.recurrence ? { recurrence: task.recurrence } : {}),
-      ...(includeNotes && notesPreview(task.body) ? { notes: notesPreview(task.body) } : {}),
+      ...snapshotNotes(task.body, includeNotes),
     }));
   const snapshot: InboxSnapshot = {
     v: 1,
@@ -243,7 +274,7 @@ export function buildTodaySnapshot(
       .sort((left, right) => Number(right.focusToday) - Number(left.focusToday) || left.name.localeCompare(right.name, "zh-Hant"))
       .slice(0, SNAPSHOT_PROJECT_LIMIT)
       .map((project) => ({ id: project.id as string, name: project.name.trim().slice(0, 200) })),
-    features: ["reschedule", "focus", "add-options"],
+    features: ["reschedule", "focus", "add-options", "edit"],
   };
   return parseSnapshot(fitSnapshot(snapshot));
 }
@@ -252,7 +283,7 @@ export function buildTodaySnapshot(
 function fitSnapshot(snapshot: InboxSnapshot): InboxSnapshot {
   const size = (value: InboxSnapshot) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
   if (size(snapshot) <= SNAPSHOT_PLAINTEXT_BYTES) return snapshot;
-  const tasks = snapshot.tasks.map(({ notes: _notes, ...task }) => task);
+  const tasks = snapshot.tasks.map(({ notes, ...task }): SnapshotTask => (notes ? { ...task, moreNotes: true } : task));
   const fitted = { ...snapshot, tasks };
   while (tasks.length > 0 && size(fitted) > SNAPSHOT_PLAINTEXT_BYTES) tasks.pop();
   return fitted;
@@ -261,7 +292,8 @@ function fitSnapshot(snapshot: InboxSnapshot): InboxSnapshot {
 /**
  * Applies phone changes in the order they were made: ticks mark tasks done,
  * reschedules move them (keeping their time), focus makes a task today's most
- * important; anything else becomes a new inbox task. Changes to a task that is
+ * important, edits replace the fields they carry; anything else becomes a new
+ * inbox task. Changes to a task that is
  * gone or already finished are ignored.
  */
 export function applyInboxItems(
@@ -287,23 +319,45 @@ export function applyInboxItems(
       current = current.map((task) => (task === target ? scheduleTask(task, date) : task));
     } else if (item.action === "focus") {
       current = markMostImportant(current, target.id as string, today);
+    } else if (item.action === "edit" && item.changes) {
+      const edited = applyTaskChanges(target, item.changes, today, projects);
+      current = current.map((task) => (task === target ? edited : task));
     }
   }
   return [...current, ...inboxItemsToTasks(added, today, Date.now(), projects)];
 }
 
+function applyTaskChanges(
+  task: BrainTaskSnapshot,
+  changes: InboxTaskChanges,
+  today: string,
+  projects: readonly BrainProjectSnapshot[],
+): BrainTaskSnapshot {
+  let next = { ...task };
+  if (changes.title !== undefined) next.title = changes.title.replace(/\s+/g, " ").trim().slice(0, 500);
+  if (changes.durationMinutes !== undefined) next.durationMinutes = changes.durationMinutes;
+  if (changes.time !== undefined) {
+    // A time needs a day, the same as for added tasks.
+    next = scheduleTask(next, next.taskDate ?? today, changes.time || null);
+  }
+  if (changes.date) next = scheduleTask(next, changes.date);
+  // A repeating task has to keep a day to repeat from.
+  else if (changes.date === "" && !next.recurrence) next = { ...next, taskDate: null, startTime: null };
+  if (changes.projectId === "") next = { ...next, projectId: null, projectName: null };
+  else if (changes.projectId) {
+    const project = projects.find((entry) => entry.id === changes.projectId);
+    if (project) next = { ...next, projectId: project.id, projectName: project.name };
+  }
+  if (changes.notes !== undefined) next.body = changes.notes.trim();
+  if (changes.appendNotes) {
+    next.body = [next.body?.trimEnd(), changes.appendNotes.trim()].filter(Boolean).join("\n\n");
+  }
+  return next;
+}
+
 /** A data URL for the pairing QR code; the SVG comes from the native side. */
 export function qrDataUrl(svg: string): string {
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-}
-
-/** Like quick add: a duration only counts with a start time, otherwise its words stay. */
-function parseInboxText(text: string, today: string) {
-  const parsed = parseNaturalDate(text, today);
-  if (parsed?.durationMinutes && !parsed.time) {
-    return parseNaturalDate(text, today, { kinds: ["date", "time", "recurrence"] });
-  }
-  return parsed;
 }
 
 /**
@@ -322,7 +376,7 @@ export function inboxItemsToTasks(
     .map((item, index) => {
       const [firstLine = "", ...rest] = item.text.split("\n");
       const typed = firstLine.trim();
-      const natural = parseInboxText(typed, today);
+      const natural = parseTaskText(typed, today);
       const title = (natural?.title.trim() || typed).slice(0, 500);
       const startTime = natural?.time ?? null;
       const project = item.projectId ? projects.find((entry) => entry.id === item.projectId) : undefined;

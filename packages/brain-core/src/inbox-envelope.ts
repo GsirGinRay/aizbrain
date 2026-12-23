@@ -23,8 +23,24 @@ const BASE64_URL_PATTERN = /^[A-Za-z0-9_-]*$/;
 export const INBOX_SOURCES = ["pwa", "line", "email"] as const;
 export type InboxSource = (typeof INBOX_SOURCES)[number];
 
-export const INBOX_ACTIONS = ["complete", "reschedule", "focus"] as const;
+export const INBOX_ACTIONS = ["complete", "reschedule", "focus", "edit"] as const;
 export type InboxAction = (typeof INBOX_ACTIONS)[number];
+
+/**
+ * Fields an `edit` replaces; absent fields stay as they are. An empty string
+ * clears `date`, `time`, `projectId` or `notes`.
+ */
+export interface InboxTaskChanges {
+  title?: string;
+  date?: string;
+  time?: string;
+  durationMinutes?: number;
+  projectId?: string;
+  /** Replaces the notes; only sent when the phone was showing all of them. */
+  notes?: string;
+  /** Added below the notes when the phone only had the start of them. */
+  appendNotes?: string;
+}
 
 export interface InboxPayload {
   v: 1;
@@ -35,7 +51,7 @@ export interface InboxPayload {
   /**
    * Changes an existing task instead of adding one (phone "today" list):
    * `complete` marks it done, `reschedule` moves it to `date`, `focus` makes it
-   * today's most important task.
+   * today's most important task, `edit` applies `changes`.
    */
   action?: InboxAction;
   taskId?: string;
@@ -43,6 +59,8 @@ export interface InboxPayload {
   date?: string;
   /** Project of an added task, from the snapshot's project list. */
   projectId?: string;
+  /** Required for `edit`, and only allowed there. */
+  changes?: InboxTaskChanges;
 }
 
 export interface InboxEnvelope {
@@ -56,6 +74,22 @@ export interface InboxEnvelope {
 const utf8Encoder = new TextEncoder();
 const utf8Decoder = new TextDecoder("utf-8", { fatal: true });
 
+const changesSchema = z
+  .object({
+    title: z.string().min(1).max(500).regex(/^[^\r\n]*\S[^\r\n]*$/).optional(),
+    date: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).optional(),
+    time: z.string().regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/).optional(),
+    durationMinutes: z.number().int().min(1).max(1440).optional(),
+    projectId: z.string().max(100).optional(),
+    notes: z.string().optional(),
+    appendNotes: z.string().min(1).optional(),
+  })
+  .strict()
+  .refine((changes) => Object.values(changes).some((value) => value !== undefined), { message: "An edit needs a change" })
+  .refine((changes) => changes.notes === undefined || changes.appendNotes === undefined, {
+    message: "Notes are either replaced or added to",
+  });
+
 const payloadSchema = z
   .object({
     v: z.literal(1),
@@ -66,6 +100,7 @@ const payloadSchema = z
     taskId: z.string().min(1).max(100).optional(),
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
     projectId: z.string().min(1).max(100).optional(),
+    changes: changesSchema.optional(),
   })
   .strict()
   .refine((payload) => (payload.action === undefined) === (payload.taskId === undefined), {
@@ -79,6 +114,9 @@ const payloadSchema = z
   })
   .refine((payload) => payload.action === undefined || payload.projectId === undefined, {
     message: "Only added tasks carry a project",
+  })
+  .refine((payload) => (payload.action === "edit") === (payload.changes !== undefined), {
+    message: "Only edits carry changes",
   });
 
 const envelopeSchema = z
@@ -133,6 +171,7 @@ export function encodeInboxPayload(payload: InboxPayload): Uint8Array<ArrayBuffe
     ...(parsed.action ? { action: parsed.action, taskId: parsed.taskId } : {}),
     ...(parsed.date ? { date: parsed.date } : {}),
     ...(parsed.projectId ? { projectId: parsed.projectId } : {}),
+    ...(parsed.changes ? { changes: parsed.changes } : {}),
   };
   return utf8Encoder.encode(JSON.stringify(ordered));
 }

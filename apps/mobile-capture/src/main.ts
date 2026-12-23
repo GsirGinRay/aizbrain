@@ -1,5 +1,6 @@
 import {
   INBOX_TEXT_BYTES_LIMIT,
+  SNAPSHOT_TITLE_LIMIT,
   describeRecurrence,
   parseRecurrence,
   type InboxSnapshot,
@@ -10,15 +11,18 @@ import {
   UNDO_MS,
   addDays,
   applyLocalChanges,
+  changesFromDraft,
   clearPairing,
   createChangeEntry,
   createEntry,
   dateKey,
+  draftFromTask,
   effectiveToday,
   endTime,
   fetchSnapshot,
   flushOutbox,
   groupSnapshot,
+  isLocalTask,
   isTextWithinLimit,
   loadCachedSnapshot,
   loadOutbox,
@@ -28,6 +32,7 @@ import {
   pairingFragment,
   parsePairingFragment,
   resealQueued,
+  resolveAddDate,
   saveCachedSnapshot,
   saveOutbox,
   savePairing,
@@ -35,12 +40,14 @@ import {
   shellScript,
   textBytes,
   todayProgress,
+  type AddDateChoice,
   type CachedSnapshot,
   type LocalView,
   type OutboxEntry,
   type Pairing,
   type SnapshotResult,
   type TaskChange,
+  type TaskDraft,
   type ViewOptions,
 } from "./capture";
 import { MESSAGES, format, type MessageKey } from "./messages";
@@ -92,6 +99,20 @@ const sheetComplete = $<HTMLButtonElement>("sheet-complete");
 const sheetFocus = $<HTMLButtonElement>("sheet-focus");
 const sheetMove = $<HTMLElement>("sheet-move");
 const sheetDate = $<HTMLInputElement>("sheet-date");
+const sheetView = $<HTMLElement>("sheet-view");
+const sheetEdit = $<HTMLButtonElement>("sheet-edit");
+const sheetEditHint = $<HTMLElement>("sheet-edit-hint");
+const editForm = $<HTMLFormElement>("edit-form");
+const editTitle = $<HTMLTextAreaElement>("edit-title");
+const editDate = $<HTMLInputElement>("edit-date");
+const editDateClear = $<HTMLButtonElement>("edit-date-clear");
+const editTime = $<HTMLInputElement>("edit-time");
+const editTimeClear = $<HTMLButtonElement>("edit-time-clear");
+const editDuration = $<HTMLInputElement>("edit-duration");
+const editProject = $<HTMLSelectElement>("edit-project");
+const editNotes = $<HTMLTextAreaElement>("edit-notes");
+const editNotesLabel = $<HTMLElement>("edit-notes-label");
+const editError = $<HTMLElement>("edit-error");
 const sheetClose = $<HTMLButtonElement>("sheet-close");
 const toast = $<HTMLElement>("toast");
 const toastText = $<HTMLElement>("toast-text");
@@ -103,10 +124,13 @@ let flushing = false;
 let cachedSnapshot: CachedSnapshot | null = pairing ? loadCachedSnapshot(store, pairing) : null;
 let snapshotState: SnapshotResult["kind"] | "loading" = "loading";
 let view: ViewOptions = loadView(store);
-/** Date picked for the next task: "today", "tomorrow" or YYYY-MM-DD. */
-let addDate: string | null = null;
+let addDate: AddDateChoice = "auto";
+/** Overdue tasks stay folded so the list opens on today. */
+let overdueOpen = false;
 /** The task open in the sheet. */
 let sheetTask: SnapshotTask | null = null;
+/** The task being edited and what the form started with. */
+let editing: { task: SnapshotTask; before: TaskDraft } | null = null;
 let toastEntryId: string | null = null;
 let toastTimer: number | undefined;
 
@@ -192,11 +216,16 @@ function taskRow(task: SnapshotTask, pending: ReadonlySet<string>, today: string
   open.type = "button";
   open.setAttribute("aria-label", `${t("open")}：${task.title}`);
   open.addEventListener("click", () => openSheet(task.id));
+  // The computer gives a new task its id, so there is nothing to change yet.
+  if (isLocalTask(task)) {
+    tick.disabled = true;
+    open.disabled = true;
+  }
   open.append(element("span", "task-title", task.title));
   const details = [
     task.project,
     task.recurrence ? "↻" : null,
-    task.notes ? "≡" : null,
+    task.notes || task.moreNotes ? "≡" : null,
     !timeline && task.date && task.date < today ? relativeDate(task.date, today) : null,
     !timeline && task.time ? task.time : null,
   ].filter(Boolean).join(" · ");
@@ -282,14 +311,23 @@ function renderToday() {
     card.append(element("small", undefined, t("focus")), list);
     todayLists.append(card);
   }
-  if (groups.overdue.length) {
-    todayLists.append(taskGroup("overdue", t("overdue"), groups.overdue.map((task) => taskRow(task, local.pending, today))));
-  }
   if (groups.today.length) {
     todayLists.append(taskGroup("today", t("todayList"), groups.today.map((task) => taskRow(task, local.pending, today, true))));
   }
-  if (!groups.focus && !groups.today.length && !groups.overdue.length) {
+  if (!groups.focus && !groups.today.length) {
     todayLists.append(element("p", "hint", t("emptyToday")));
+  }
+  if (groups.overdue.length) {
+    const folded = element("details", "task-group");
+    folded.dataset.group = "overdue";
+    folded.open = overdueOpen;
+    folded.addEventListener("toggle", () => {
+      overdueOpen = folded.open;
+    });
+    const list = element("ul", "task-list");
+    list.append(...groups.overdue.map((task) => taskRow(task, local.pending, today)));
+    folded.append(element("summary", undefined, t("overdue", { n: groups.overdue.length })), list);
+    todayLists.append(folded);
   }
   for (const day of groups.upcoming) {
     todayLists.append(taskGroup("upcoming", relativeDate(day.date, today), day.tasks.map((task) => taskRow(task, local.pending, today))));
@@ -304,6 +342,8 @@ function detailRow(label: string, value: string): HTMLElement[] {
 }
 
 function renderSheet() {
+  // A refresh must not close or reset a form someone is typing in.
+  if (editing) return;
   const local = localView();
   const task = sheetTask ? local?.snapshot.tasks.find((item) => item.id === sheetTask?.id) : undefined;
   if (!task || task.status === "done") {
@@ -328,8 +368,10 @@ function renderSheet() {
   }
   if (task.priority === "highest" && task.date === today) rows.push(...detailRow(t("priority"), t("focus")));
   sheetDetails.replaceChildren(...rows);
-  sheetNotes.textContent = task.notes ?? "";
-  sheetNotes.hidden = !task.notes;
+  sheetNotes.textContent = [task.notes, task.moreNotes ? `（${t("moreNotes")}）` : null].filter(Boolean).join("\n");
+  sheetNotes.hidden = !task.notes && !task.moreNotes;
+  sheetEdit.hidden = !available.has("edit");
+  sheetEditHint.hidden = available.has("edit");
   sheetFocus.hidden = !available.has("focus") || (task.priority === "highest" && task.date === today);
   sheetMove.hidden = !available.has("reschedule");
   for (const button of sheetMove.querySelectorAll<HTMLButtonElement>("[data-move]")) {
@@ -346,18 +388,84 @@ function openSheet(taskId: string) {
   if (!sheet.open) sheet.showModal();
 }
 
+function stopEditing() {
+  editing = null;
+  editForm.hidden = true;
+  sheetView.hidden = false;
+}
+
+function startEditing() {
+  const local = localView();
+  const task = local?.snapshot.tasks.find((item) => item.id === sheetTask?.id);
+  if (!local || !task) return;
+  const projects = local.snapshot.projects ?? [];
+  const before = draftFromTask(task, projects);
+  editing = { task, before };
+  editTitle.value = before.title;
+  // A title this long may have been cut for the phone; saving it would lose the rest.
+  editTitle.readOnly = before.title.length >= SNAPSHOT_TITLE_LIMIT;
+  editDate.value = before.date;
+  editDateClear.hidden = Boolean(task.recurrence);
+  editDate.required = Boolean(task.recurrence);
+  editTime.value = before.time;
+  editDuration.value = before.durationMinutes ? String(before.durationMinutes) : "";
+  editProject.replaceChildren(
+    ...(before.projectId === null ? [new Option(task.project ?? "", "?")] : []),
+    new Option(t("noProject"), ""),
+    ...projects.map((project) => new Option(project.name, project.id)),
+  );
+  editProject.value = before.projectId ?? "?";
+  editNotesLabel.textContent = t(task.moreNotes ? "notesAppend" : "notesLabel");
+  editNotes.value = before.notes;
+  editError.hidden = true;
+  sheetView.hidden = true;
+  editForm.hidden = false;
+}
+
 function closeSheet() {
+  stopEditing();
   sheetTask = null;
   if (sheet.open) sheet.close();
 }
 
 sheetClose.addEventListener("click", closeSheet);
 sheet.addEventListener("close", () => {
+  stopEditing();
   sheetTask = null;
 });
-// A tap on the dimmed backdrop closes the sheet.
+// A tap on the dimmed backdrop closes the sheet, but never throws away an edit.
 sheet.addEventListener("click", (event) => {
-  if (event.target === sheet) closeSheet();
+  if (event.target === sheet && !editing) closeSheet();
+});
+sheetEdit.addEventListener("click", startEditing);
+$<HTMLButtonElement>("edit-cancel").addEventListener("click", () => {
+  stopEditing();
+  renderSheet();
+});
+editDateClear.addEventListener("click", () => {
+  editDate.value = "";
+  editTime.value = "";
+});
+editTimeClear.addEventListener("click", () => {
+  editTime.value = "";
+});
+editForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!editing) return;
+  const { task, before } = editing;
+  const changes = changesFromDraft(task, before, {
+    title: editTitle.value,
+    date: editDate.value,
+    time: editTime.value,
+    durationMinutes: Number(editDuration.value) || null,
+    projectId: editProject.value === "?" ? null : editProject.value,
+    notes: editNotes.value,
+  });
+  if (!changes) {
+    closeSheet();
+    return;
+  }
+  void change(task, { action: "edit", changes });
 });
 sheetComplete.addEventListener("click", () => {
   if (sheetTask) void change(sheetTask, { action: "complete" });
@@ -409,12 +517,19 @@ async function change(task: SnapshotTask, request: TaskChange) {
       ? t("toastDone", { title: task.title })
       : request.action === "reschedule" && request.date
         ? t("toastMoved", { date: relativeDate(request.date, currentToday()) })
-        : t("toastFocus");
+        : request.action === "edit"
+          ? t("toastEdited", { title: request.changes?.title ?? task.title })
+          : t("toastFocus");
     showToast(message, entry.id);
     // Sent once the undo window has passed.
     window.setTimeout(() => void flush(), UNDO_MS + 200);
   } catch {
-    showNotice(t("sealFailed"));
+    if (editing) {
+      editError.textContent = t("editTooLong");
+      editError.hidden = false;
+    } else {
+      showNotice(t("sealFailed"));
+    }
   }
 }
 
@@ -437,10 +552,7 @@ toastUndo.addEventListener("click", () => {
 // Composer
 
 function resolvedAddDate(): string | undefined {
-  const today = currentToday();
-  if (addDate === "today") return today;
-  if (addDate === "tomorrow") return addDays(today, 1);
-  return addDate ?? undefined;
+  return resolveAddDate(addDate, textArea.value, currentToday());
 }
 
 function renderComposerOptions() {
@@ -448,10 +560,13 @@ function renderComposerOptions() {
   const enabled = Boolean(snapshot && features().has("add-options") && snapshotState !== "not_entitled");
   composerOptions.hidden = !enabled;
   if (!enabled || !snapshot) return;
+  const today = currentToday();
+  const due = resolvedAddDate();
   for (const chip of composerOptions.querySelectorAll<HTMLButtonElement>("[data-add-date]")) {
-    chip.setAttribute("aria-pressed", String(addDate === chip.dataset.addDate));
+    const value = chip.dataset.addDate as AddDateChoice;
+    chip.setAttribute("aria-pressed", String(resolveAddDate(value, "", today) === due));
   }
-  const picked = addDate && /^\d{4}-/.test(addDate) ? addDate : null;
+  const picked = due && due !== today && due !== addDays(today, 1) ? due : null;
   addDateLabel.textContent = picked ? shortDate(picked) : t("pickDate");
   addDateLabel.parentElement?.setAttribute("aria-pressed", String(Boolean(picked)));
   addDateInput.min = currentToday();
@@ -465,13 +580,13 @@ function renderComposerOptions() {
 
 for (const chip of composerOptions.querySelectorAll<HTMLButtonElement>("[data-add-date]")) {
   chip.addEventListener("click", () => {
-    addDate = addDate === chip.dataset.addDate ? null : (chip.dataset.addDate ?? null);
+    addDate = addDate === chip.dataset.addDate ? "auto" : (chip.dataset.addDate ?? "auto");
     addDateInput.value = "";
     renderComposerOptions();
   });
 }
 addDateInput.addEventListener("change", () => {
-  addDate = /^\d{4}-\d{2}-\d{2}$/.test(addDateInput.value) ? addDateInput.value : null;
+  addDate = /^\d{4}-\d{2}-\d{2}$/.test(addDateInput.value) ? addDateInput.value : "auto";
   renderComposerOptions();
 });
 addProject.addEventListener("change", renderComposerOptions);
@@ -480,6 +595,7 @@ addProject.addEventListener("change", renderComposerOptions);
 
 function historyText(entry: OutboxEntry): string {
   if (entry.action === "complete") return t("historyDone", { title: entry.text });
+  if (entry.action === "edit") return t("historyEdited", { title: entry.changes?.title ?? entry.text });
   if (entry.action === "focus") return t("historyFocus", { title: entry.text });
   if (entry.action === "reschedule" && entry.date) return t("historyMoved", { title: entry.text, date: shortDate(entry.date) });
   return entry.text;
@@ -579,7 +695,8 @@ async function adoptPairing(next: Pairing) {
 
 for (const button of viewBar.querySelectorAll<HTMLButtonElement>("[data-days]")) {
   button.addEventListener("click", () => {
-    view = { ...view, days: button.dataset.days === "7" ? 7 : 3 };
+    const days = Number(button.dataset.days);
+    view = { ...view, days: days === 7 ? 7 : days === 3 ? 3 : 0 };
     saveView(store, view);
     render();
   });
@@ -601,10 +718,10 @@ composer.addEventListener("submit", (event) => {
       outbox = [...outbox, entry];
       persist();
       textArea.value = "";
-      addDate = null;
+      addDate = "auto";
       addDateInput.value = "";
       addProject.value = "";
-      showNotice(t("saved"));
+      showNotice(composerOptions.hidden ? t("saved") : entry.date ? t("toastAdded", { date: relativeDate(entry.date, currentToday()) }) : t("toastAddedIdea"));
       render();
       return flush();
     })

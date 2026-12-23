@@ -38,6 +38,8 @@ export interface SnapshotTask {
   recurrence?: string;
   /** The start of the task's notes, only when the user allows it. */
   notes?: string;
+  /** The task has notes beyond `notes`, so the phone may only add to them. */
+  moreNotes?: true;
 }
 
 export interface SnapshotProject {
@@ -46,11 +48,11 @@ export interface SnapshotProject {
 }
 
 /**
- * Phone actions this desktop understands: `reschedule`, `focus` and
- * `add-options` (a date and project on added tasks). Older desktops omit the
+ * Phone actions this desktop understands: `reschedule`, `focus`,
+ * `add-options` (a date and project on added tasks) and `edit`. Older desktops omit the
  * list and only handle ticks.
  */
-export type SnapshotFeature = "reschedule" | "focus" | "add-options";
+export type SnapshotFeature = "reschedule" | "focus" | "add-options" | "edit";
 
 export interface InboxSnapshot {
   v: 1;
@@ -85,6 +87,7 @@ const taskSchema = z
     project: z.string().max(200).nullable(),
     recurrence: z.string().min(1).max(200).optional(),
     notes: z.string().min(1).max(SNAPSHOT_NOTES_LIMIT).optional(),
+    moreNotes: z.literal(true).optional(),
   })
   .strict();
 
@@ -103,7 +106,7 @@ const snapshotSchema = z
     tasks: z.array(taskSchema).max(SNAPSHOT_TASK_LIMIT),
     doneToday: z.number().int().min(0).max(10_000).optional(),
     projects: z.array(projectSchema).max(SNAPSHOT_PROJECT_LIMIT).optional(),
-    features: z.array(z.enum(["reschedule", "focus", "add-options"])).max(10).optional(),
+    features: z.array(z.enum(["reschedule", "focus", "add-options", "edit"])).max(10).optional(),
   })
   .strict();
 

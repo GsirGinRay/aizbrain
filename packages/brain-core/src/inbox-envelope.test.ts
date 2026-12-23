@@ -5,6 +5,7 @@ import {
   INBOX_TEXT_BYTES_LIMIT,
   decodeBase64Url,
   encodeBase64Url,
+  decodeInboxPayload,
   encodeInboxPayload,
   importInboxPrivateKey,
   inboxAssociatedData,
@@ -153,4 +154,15 @@ test("reschedule needs a date; only added tasks carry a project", () => {
   assert.throws(() => encodeInboxPayload({ ...payload, action: "focus", taskId, projectId: "p1" }));
   assert.throws(() => encodeInboxPayload({ ...payload, date: "10/24" }));
   assert.throws(() => encodeInboxPayload({ ...payload, action: "delete" as never, taskId }));
+});
+
+test("edits carry only valid changes", () => {
+  const edit = (changes: unknown, action = "edit") => decodeInboxPayload(encodeInboxPayload({
+    v: 1, text: "x", createdAt: "2026-10-23T09:30:00.000Z", source: "pwa", action, taskId: "t1", changes,
+  } as Parameters<typeof encodeInboxPayload>[0]));
+  assert.deepEqual(edit({ title: "新", date: "", time: "09:30" }).changes, { title: "新", date: "", time: "09:30" });
+  for (const bad of [undefined, {}, { title: " " }, { title: "a\nb" }, { time: "24:00" }, { notes: "a", appendNotes: "b" }, { status: "done" }]) {
+    assert.throws(() => edit(bad));
+  }
+  assert.throws(() => edit({ title: "x" }, "focus"));
 });

@@ -6,6 +6,12 @@ Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain
 
 - `aizbrain` no longer connects or lists Gemini CLI. Folders that already have its hooks can still run `aizbrain hook uninstall gemini`.
 
+## Unreleased
+
+- Phone: edit a task's title, date, time, project and notes. Needs this desktop version.
+- Phone: the list opens on today, with overdue tasks folded below it.
+- Phone: new tasks are for today unless you type a date or choose "No date", and show in the list right away.
+
 ## 0.9.6 (2026-11-02)
 - No changes to the app. The website and README now cover local files and the one-task-a-day habit.
 

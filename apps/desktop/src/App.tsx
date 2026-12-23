@@ -327,7 +327,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
     write: (items) => persistLocal(applyInboxItems(tasks, items, taipeiDateKey(), projects)),
     onReceived: (items) => {
       const completed = items.filter((item) => item.action === "complete").length;
-      const changed = items.filter((item) => item.action === "reschedule" || item.action === "focus").length;
+      const changed = items.filter((item) => item.action !== undefined && item.action !== "complete").length;
       const added = items.length - completed - changed;
       const body = [
         added > 0 ? t("inboxRelay.received", { count: added }) : "",

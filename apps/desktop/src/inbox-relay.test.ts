@@ -137,7 +137,8 @@ test("the today snapshot holds open tasks from overdue to seven days ahead, with
   assert.equal(snapshot.today, TODAY);
   assert.equal(snapshot.generatedAt, "2026-10-23T08:00:00.000Z");
   assert.equal(snapshot.doneToday, 1);
-  assert.deepEqual(snapshot.features, ["reschedule", "focus", "add-options"]);
+  assert.deepEqual(snapshot.features, ["reschedule", "focus", "add-options", "edit"]);
+  assert.equal(snapshot.tasks.find((task) => task.id === "t8")?.moreNotes, true, "the phone knows there are notes it cannot see");
   assert.deepEqual(snapshot.tasks.map((task) => task.title), ["逾期", "今天最重要", "今天普通", "有筆記", "七天後"]);
   assert.deepEqual(snapshot.tasks[1], {
     id: "t2", title: "今天最重要", date: TODAY, time: "15:00", durationMinutes: 30, priority: "highest", status: "todo", project: null,
@@ -162,6 +163,11 @@ test("notes, repeats and open projects reach the phone when allowed", () => {
     ],
   });
   assert.equal(snapshot.tasks[0]?.notes, "第一行\n\n第二行");
+  assert.equal(snapshot.tasks[0]?.moreNotes, true, "tidied notes are not the full text");
+  assert.equal(snapshot.tasks[1]?.moreNotes, true);
+  const short = buildTodaySnapshot([{ ...base, body: "短筆記\n" }], TODAY, { includeNotes: true }).tasks[0];
+  assert.equal(short?.notes, "短筆記");
+  assert.equal(short?.moreNotes, undefined);
   assert.equal(snapshot.tasks[0]?.recurrence, "every day");
   assert.equal(snapshot.tasks[1]?.notes, "字".repeat(199), "a split emoji is left out rather than cut in half");
   assert.deepEqual(snapshot.projects, [{ id: "p1", name: "甲" }, { id: "p2", name: "乙" }]);
@@ -197,6 +203,31 @@ test("phone reschedules keep the time, focus demotes today's other most importan
   assert.equal(next[1]?.priority, "high");
   assert.equal(next[2]?.priority, "highest");
   assert.equal(next[2]?.taskDate, TODAY);
+});
+
+test("phone edits replace only the fields they carry", () => {
+  const edit = (changes: InboxRelayItem["changes"], task: BrainTaskSnapshot = base) =>
+    applyInboxItems([task], validateInboxRelayItems([item("x", { action: "edit", taskId: base.id!, changes })]), TODAY, [project("p1", "家務")])[0]!;
+  const full = { ...base, body: "原本筆記", startTime: "09:00", durationMinutes: 45, projectId: "p0", projectName: "舊" };
+  assert.deepEqual(edit({ title: " 新標題 " }, full), { ...full, title: "新標題" });
+  assert.deepEqual(
+    edit({ date: "2026-10-25", time: "14:30", durationMinutes: 60, projectId: "p1", notes: "改寫" }, full),
+    { ...full, taskDate: "2026-10-25", startTime: "14:30", durationMinutes: 60, projectId: "p1", projectName: "家務", body: "改寫", timeZone: "Asia/Taipei" },
+  );
+  assert.equal(edit({ appendNotes: "補充" }, full).body, "原本筆記\n\n補充");
+  assert.equal(edit({ notes: "" }, full).body, "");
+  assert.equal(edit({ time: "" }, full).startTime, null);
+  assert.equal(edit({ projectId: "" }, full).projectName, null);
+  assert.equal(edit({ projectId: "gone" }, full).projectId, "p0", "an unknown project changes nothing");
+  assert.equal(edit({ time: "08:00" }, { ...base, taskDate: null }).taskDate, TODAY);
+  const undated = edit({ date: "" }, full);
+  assert.equal(undated.taskDate, null);
+  assert.equal(undated.startTime, null);
+  assert.equal(edit({ date: "" }, { ...full, recurrence: "every day" }).taskDate, TODAY);
+  assert.equal(edit({ title: "x" }, { ...base, status: "done" }).title, base.title);
+  for (const bad of [undefined, { title: " " }, { date: "2026-02-30" }, { time: "25:00" }, { status: "done" }]) {
+    assert.throws(() => edit(bad as InboxRelayItem["changes"]));
+  }
 });
 
 test("changes apply in the order they were made", () => {

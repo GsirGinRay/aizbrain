@@ -11,7 +11,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { newTask, shiftDateKey, taipeiDateKey, useUiPreferences } from "./app-shared";
 import { MarkdownBlockEditor } from "./markdown-block-editor";
-import { parseNaturalDate, type NaturalDateMatch } from "./natural-date";
+import { parseNaturalDate, type NaturalDateMatch } from "@second-brain/brain-core";
 import { ProjectPicker } from "./project-picker";
 import { RecurrenceSelect, recurrenceLabel } from "./recurrence-picker";
 import {

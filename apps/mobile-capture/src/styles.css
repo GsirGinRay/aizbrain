@@ -183,6 +183,11 @@ select.chip { appearance: none; max-width: 48%; padding-right: 28px; text-overfl
 .focus-card .task-title { font-weight: 700; font-size: 20px; }
 
 .task-group h3 { font-size: 15px; color: var(--muted); margin: 4px 0 6px; font-weight: 700; }
+.task-group summary { min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 700; color: var(--bad); cursor: pointer; }
+.task-group summary::before { content: "▸"; margin-right: 6px; }
+.task-group[open] summary::before { content: "▾"; }
+.task-group summary::-webkit-details-marker { display: none; }
+.task-row button:disabled { opacity: 0.6; cursor: default; }
 .task-group[data-group="overdue"] h3 { color: var(--bad); }
 .task-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .task-row {
@@ -257,13 +262,22 @@ select.chip { appearance: none; max-width: 48%; padding-right: 28px; text-overfl
 .sheet::backdrop { background: #0000004d; }
 @keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .sheet-grip { width: 40px; height: 4px; margin: 0 auto 2px; border-radius: 99px; background: var(--line); }
+.sheet-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.sheet-body label:not(.chip) { display: grid; gap: 4px; min-width: 0; font-size: 14px; color: var(--muted); }
+.sheet-body textarea { min-height: 0; }
+.edit-row { display: flex; align-items: end; gap: 8px; }
+.edit-row label { flex: 1; }
+.edit-row button { flex: none; padding: 12px 14px; }
+.edit-row input { appearance: none; min-height: 48px; }
+.edit-error { margin: 0; color: var(--bad); font-size: 14px; }
 .sheet h2 { margin: 0; font-size: 21px; overflow-wrap: anywhere; }
 .sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 17px; }
 .sheet dt { color: var(--muted); }
 .sheet dd { margin: 0; }
 .sheet-notes { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--soft); color: var(--ink); font-size: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.sheet-actions:has(#sheet-focus[hidden]) #sheet-complete { grid-column: 1 / -1; }
+#sheet-view .sheet-actions:not(:has(#sheet-focus[hidden])):not(:has(#sheet-edit[hidden])) #sheet-complete,
+.sheet-actions:has(#sheet-focus[hidden]):has(#sheet-edit[hidden]) #sheet-complete { grid-column: 1 / -1; }
 #sheet-complete { background: var(--ok); color: #ffffff; }
 .sheet-move h3 { margin: 0 0 6px; font-size: 15px; color: var(--muted); }
 .sheet-close { width: 100%; }

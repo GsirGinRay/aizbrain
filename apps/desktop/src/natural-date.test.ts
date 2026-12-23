@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseNaturalDate } from "./natural-date";
+import { parseNaturalDate } from "@second-brain/brain-core";
 
 // 2026-10-20 is a Tuesday.
 const TODAY = "2026-10-20";

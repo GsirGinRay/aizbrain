@@ -13,6 +13,8 @@ export { SNAPSHOT_SCHEMA_VERSION } from "./types";
 export { describeRecurrence, formatRecurrence, nextOccurrence, parseRecurrence } from "./recurrence";
 export type { RecurrenceRule } from "./recurrence";
 export { isValidDateKey } from "./dates";
+export { parseNaturalDate, parseTaskText } from "./natural-date";
+export type { NaturalDateMatch, NaturalDateOptions, NaturalDateSpan } from "./natural-date";
 export type {
   BrainProjectSnapshot,
   BrainCollectionSnapshot,
@@ -259,6 +261,7 @@ export type {
   InboxEnvelope,
   InboxPayload,
   InboxSource,
+  InboxTaskChanges,
   SealInboxItemInput,
   SealInboxItemOverrides,
 } from "./inbox-envelope";
