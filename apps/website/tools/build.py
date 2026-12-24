@@ -3,6 +3,7 @@
 
     python apps/website/tools/build.py
 """
+import hashlib
 import html
 import json
 import re
@@ -19,6 +20,12 @@ OUT = ROOT / "public"
 SCREENS = ROOT / "assets" / "screens"
 LOGO = ROOT.parents[0] / "desktop" / "src" / "assets" / "app-logo.png"
 REPO_SLUG = "GsirGinRay/aizbrain"
+
+
+def versioned(name):
+    """Tie the URL to the content, so a cached old asset never meets a new page."""
+    content = (SRC / name).read_bytes().replace(b"\r\n", b"\n")
+    return f"/assets/{name}?v={hashlib.sha256(content).hexdigest()[:10]}"
 
 
 def page(lang, strings):
@@ -41,6 +48,8 @@ def page(lang, strings):
     values = dict(strings)
     values["repo"] = f"https://github.com/{REPO_SLUG}"
     values["releases"] = f"https://github.com/{REPO_SLUG}/releases/latest"
+    values["css_url"] = versioned("styles.css")
+    values["js_url"] = versioned("app.js")
     values["runtime"] = json.dumps(runtime, ensure_ascii=False).replace("</", "<\\/")
     values["jsonld"] = json.dumps({
         "@context": "https://schema.org",
