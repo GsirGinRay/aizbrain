@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://aizbrain.com/zh-TW/">
 <link rel="alternate" hreflang="en" href="https://aizbrain.com/">
 <link rel="alternate" hreflang="zh-TW" href="https://aizbrain.com/zh-TW/">
+<link rel="alternate" hreflang="x-default" href="https://aizbrain.com/">
 <link rel="icon" href="/assets/logo-64.png" type="image/png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aizbrain.com/zh-TW/">
@@ -19,6 +20,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/assets/styles.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "AIzBrain", "description": "免費、開源、存在自己電腦。任務、來龍去脈和 AI 交接都是 Markdown 檔，一家 AI 額度用完，換任何一家 AI 打開同一個資料夾就接得上。", "url": "https://aizbrain.com/zh-TW/", "applicationCategory": "ProductivityApplication", "operatingSystem": "Windows, macOS", "license": "https://opensource.org/license/mit", "sameAs": "https://github.com/GsirGinRay/aizbrain", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 </head>
 <body data-lang="zh-TW">
 <a class="skip" href="#main">跳到主要內容</a>
@@ -27,13 +29,14 @@
     <a class="brand" href="/zh-TW/"><img src="/assets/logo-64.png" alt="" width="32" height="32"><span><b>AI</b>zBrain</span></a>
     <nav class="nav-links" aria-label="主選單">
       <a href="#how">怎麼運作</a>
+      <a href="#start">快速開始</a>
       <a href="#product">App 畫面</a>
       <a href="#trust">你的資料</a>
       <a href="#pricing">費用</a>
     </nav>
     <div class="nav-end">
       <a class="lang" href="/" hreflang="en" lang="en">English</a>
-      <a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>GitHub</a>
+      <a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg><span class="star-long">到 GitHub 按星星</span><span class="star-short">按星星</span><span data-stars hidden></span></a>
     </div>
   </div>
 </header>
@@ -47,9 +50,10 @@
       <p class="lead">一家 AI 額度用完，不用再從頭交代一遍。任務、來龍去脈和 AI 交接都存在你自己電腦的 Markdown 檔裡，換哪一家 AI，打開同一個資料夾就接得上。</p>
       <div class="cta">
         <a class="btn btn-gold" data-download href="https://github.com/GsirGinRay/aizbrain/releases/latest">免費下載</a>
-        <div class="copy"><span><i>$</i> npx aizbrain init</span><button type="button" data-copy="npx aizbrain init" data-done="已複製">複製</button></div>
+        <a class="btn btn-line" href="#start">不安裝，先試試看</a>
       </div>
       <p class="cta-note" data-version-note>支援 Windows 與 macOS · MIT 授權</p>
+      <p class="after" data-after hidden role="status"></p>
     </div>
 
     <div class="demo" id="demo" aria-label="重播 Claude Code、Codex、Antigravity 和 Grok Build 透過 Markdown 檔交接任務的過程">
@@ -78,7 +82,7 @@
   <div class="wrap">
     <div class="sec-head reveal"><div class="kicker">怎麼運作</div><h2>交接靠的只是幾份純文字檔。</h2></div>
     <div class="steps reveal">
-      <article class="step"><div class="num">01</div><h3>建好資料夾</h3><p>在 App 裡按幾下，或打一行指令。入口檔會把每家 AI 帶到同一份規則。</p><pre class="snippet"><span class="d">$</span> npx aizbrain init
+      <article class="step"><div class="num">01</div><h3>建好資料夾</h3><p>在 App 裡按幾下，或打一行指令。入口檔會把每家 AI 帶到同一份規則。</p><pre class="snippet"><span class="d">$</span> npx aizbrain init my-second-brain
 <span class="g">+</span> .ai/INSTRUCTIONS.md
 <span class="g">+</span> .ai/INDEX.md
 <span class="g">+</span> CLAUDE.md  AGENTS.md
@@ -97,28 +101,50 @@ Claude Code → 下一步：做成表格</pre></article>
   </div>
 </section>
 
+<section id="start" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker">快速開始</div><h2>今天就完成第一次交接。</h2><p class="sub">選一種方式開始就好。兩種用的是同一批檔案，之後隨時可以加上另一種。</p></div>
+    <div class="paths reveal">
+      <article class="path">
+        <h3>用 App</h3><p>有日曆、看板和提醒，不用打指令。</p>
+        <ol><li>下載安裝。Windows 跳出提醒時按<b>其他資訊 → 仍要執行</b>，Mac 到<b>隱私權與安全性 → 強制打開</b>。</li><li>選一個資料夾。新的資料夾或原本的 Obsidian 筆記庫都可以。</li><li>到<b>設定 → 建立知識架構 → 新建架構模板</b>，勾選<b>AI 委任架構</b>。</li></ol>
+        <a class="btn btn-gold" data-download href="https://github.com/GsirGinRay/aizbrain/releases/latest">免費下載</a>
+      </article>
+      <article class="path">
+        <h3>用一行指令</h3><p>適合平常就在用終端機的人。電腦要有 Node.js，不用再裝別的。</p>
+        <ol><li>建立資料夾：<div class="copy"><span>npx aizbrain init my-second-brain</span><button type="button" data-copy="npx aizbrain init my-second-brain" data-done="已複製">複製</button></div></li><li>用 Claude Code 或其他 AI 工具打開 <code>my-second-brain</code>。</li><li>用 Codex 的話，再打 <code>npx aizbrain hook install codex</code> 連接。</li></ol>
+      </article>
+    </div>
+    <div class="try reveal"><h3>接著試一次交接</h3><p>用兩家不同的 AI 工具，打開同一個資料夾。</p>
+      <div class="asks"><div><span>先問第一家</span><q>今天該做什麼？</q></div><div><span>等它做完一件事，再問第二家</span><q>做到哪了？</q></div></div>
+    </div>
+  </div>
+</section>
+
 <section id="tools" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head reveal"><h2>任何一家 AI 模型都可以用。</h2><p class="sub">支援 hook 的工具會自動帶入脈絡；會讀 AGENTS.md 或其他規則檔的工具，打開資料夾就會讀到同一份說明。模型要能讀檔案；如果它沒有自己去讀，跟它說「先讀 AGENTS.md」就好。</p></div>
     <div class="tools reveal">
-      <div class="tool"><b>Claude Code</b><span class="pill hook">hook＋規則檔</span></div>
-      <div class="tool"><b>Codex</b><span class="pill hook">hook＋規則檔</span></div>
-      <div class="tool"><b>Antigravity</b><span class="pill hook">hook＋規則檔</span></div>
-      <div class="tool"><b>Grok Build</b><span class="pill hook">hook＋規則檔</span></div>
-      <div class="tool"><b>OpenCode</b><span class="pill rule">規則檔</span></div>
-      <div class="tool"><b>Qwen Code</b><span class="pill rule">規則檔</span></div>
-      <div class="tool"><b>Cursor</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Windsurf</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>VS Code</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Zed</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Warp</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>goose</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Amp</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Roo Code</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Kilo Code</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Junie</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Augment Code</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>支援 MCP 的工具</b><span class="pill hook">MCP</span></div>
+      <div class="tool-row"><h3>用 hook 自動帶入</h3><ul><li>Claude Code</li><li>Codex</li><li>Antigravity</li><li>Grok Build</li></ul></div>
+      <div class="tool-row"><h3>讀規則檔</h3><ul><li>Cursor</li><li>VS Code</li><li>Windsurf</li><li>OpenCode</li><li>Zed</li><li>Warp</li><li>Qwen Code</li><li>goose</li><li>Amp</li><li>Roo Code</li><li>Kilo Code</li><li>Junie</li><li>Augment Code</li></ul></div>
+      <div class="tool-row"><h3>MCP</h3><ul><li>支援 MCP 的工具</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="compare" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2>有 CLAUDE.md 和聊天記憶，還需要這個嗎？</h2><p class="sub">那兩個可以繼續用，它們記的是規則和偏好。AIzBrain 補上每天都在變的部分：工作做到哪裡。</p></div>
+    <div class="table-scroll reveal" tabindex="0" role="region" aria-label="有 CLAUDE.md 和聊天記憶，還需要這個嗎？">
+    <table class="price compare">
+      <thead><tr><td></td><th scope="col">聊天 App 的記憶</th><th scope="col">自己維護的規則檔</th><th scope="col">AIzBrain</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">換一家 AI 也能用</th><td>只留在那個 App 裡</td><td>可以，工具要會讀那份檔案</td><td>可以，讀得到資料夾就行</td></tr>
+        <tr><th scope="row">知道做了什麼、下一步是什麼</th><td>只知道自己聊過的</td><td>要你自己寫進去</td><td>每家 AI 都留紀錄，忘了寫 hook 會提醒</td></tr>
+        <tr><th scope="row">看得到今天的工作</th><td>要在聊天裡問</td><td>一份文字檔</td><td>今日頁、日曆、看板和提醒</td></tr>
+        <tr><th scope="row">資料放在哪</th><td>AI 公司的伺服器</td><td>你的電腦</td><td>你的電腦，每次寫入前先備份</td></tr>
+      </tbody>
+    </table>
     </div>
   </div>
 </section>
@@ -197,6 +223,7 @@ Claude Code → 下一步：做成表格</pre></article>
       <details><summary>一定要裝桌面 App 才能交接嗎？</summary><p>不用。會用命令列的話，有 Node.js 就能打 <code>npx aizbrain init</code>。App 是在同一批檔案上，多了日曆、看板、通知和手機收件匣。</p></details>
       <details><summary>網頁版 ChatGPT 讀得到我的資料夾嗎？</summary><p>讀不到，網頁聊天看不到你電腦裡的檔案。請用讀得到檔案的工具，像是 Codex、Claude Code、Antigravity，或透過 MCP 伺服器連接。</p></details>
       <details><summary>它會讀我跟 AI 的對話嗎？</summary><p>不會。hook 只讀你的資料夾，不讀對話。不過 AI 工具讀到的內容，仍然適用各家 AI 自己的隱私條款。</p></details>
+      <details><summary>我已經有筆記或 CLAUDE.md，會被蓋掉嗎？</summary><p>不會。建立時只新增還沒有的檔案，你的筆記和 <code>CLAUDE.md</code> 都不會動；連接 AI 工具時，會在該工具的設定檔加上 hook。如果已經有 <code>CLAUDE.md</code> 或 <code>AGENTS.md</code>，在裡面加一行「先讀 .ai/INSTRUCTIONS.md」就接得上。</p></details>
       <details><summary>可以跟 Obsidian 一起用嗎？</summary><p>可以。重複規則等標記沿用 Obsidian Tasks 的格式，同一個資料夾可以兩邊一起開。</p></details>
     </div>
   </div>
@@ -210,7 +237,9 @@ Claude Code → 下一步：做成表格</pre></article>
       <a class="btn btn-gold" data-dl="win" href="https://github.com/GsirGinRay/aizbrain/releases/latest">下載 Windows 版</a>
       <a class="btn btn-line" data-dl="mac" href="https://github.com/GsirGinRay/aizbrain/releases/latest">下載 Mac 版</a>
     </div>
-    <p class="cta-note reveal">習慣用命令列？<code style="font-family:var(--mono);color:var(--text)">npx aizbrain init</code></p>
+    <p class="after" data-after hidden role="status"></p>
+    <p class="cta-note reveal">習慣用命令列？<code style="font-family:var(--mono);color:var(--text)">npx aizbrain init my-second-brain</code></p>
+    <div class="help reveal"><p>這是公開開發的小專案。按一顆星星，能讓更多人找到它；遇到問題告訴我，我會拿來改進。</p><div class="cta"><a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>到 GitHub 按星星</a><a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain/issues/new/choose">回報問題</a><a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain/labels/good%20first%20issue">一起開發</a></div></div>
   </div>
 </section>
 </main>
@@ -226,7 +255,7 @@ Claude Code → 下一步：做成表格</pre></article>
     <span class="end">MIT 授權 · 本站不使用 Cookie 或分析工具。</span>
   </div>
 </footer>
-<script type="application/json" id="aiz-config">{"lang": "zh-TW", "repoSlug": "GsirGinRay/aizbrain", "dlWin": "下載 Windows 版", "dlMac": "下載 Mac 版", "versionNote": "最新版 {version} · 支援 Windows 與 macOS · MIT 授權", "replay": "重播", "demo": {"file": [["h", "# 待辦"], ["", ""], ["task", "- [ ] #task 跑營收觀察名單 🔺 ⏳ 2026-11-02"], ["", ""]], "steps": [{"tool": "Claude Code", "title": "Claude Code", "lines": [{"k": "you", "t": "今天最重要的任務是什麼？只做第一步。"}, {"k": "ai", "t": "今天最重要的任務是「跑營收觀察名單」（P1）。", "w": 1100}, {"k": "tool", "t": "● 寫入 知識/營收觀察名單（虛構公司草稿）.md", "w": 900}, {"k": "file", "t": [["b", "  ### AI 工作紀錄（Claude Code）"], ["", "  - 做了什麼：存好三行觀察草稿"], ["", "  - 結果在哪：知識/營收觀察名單.md"], ["muted", "  - 下一步：確認草稿格式"]], "w": 1300}, {"k": "ai", "t": "草稿存好了，也在任務下寫了工作紀錄，到此停止。", "gap": true, "w": 1500}, {"k": "sys", "t": "關掉 Claude Code，在同一個資料夾打開 Codex……", "gap": true, "w": 1500}]}, {"tool": "Codex", "title": "Codex", "hold": 500, "lines": [{"k": "you", "t": "做到哪了？"}, {"k": "ai", "t": "目前已完成三點營收觀察草稿，我接著做下一步。", "w": 1400}, {"k": "tool", "t": "● 修改 知識/營收觀察名單（虛構公司草稿）.md", "w": 900}, {"k": "file", "t": [["", ""], ["b", "  ### AI 工作紀錄（Codex）"], ["", "  - 做了什麼：補上待確認欄位"], ["", "  - 結果在哪：同一份草稿"], ["muted", "  - 下一步：取得代號與觀察期間"]], "w": 1300}, {"k": "ai", "t": "我已補上下一步所需的欄位，並寫回工作紀錄，現在停下來。", "gap": true, "w": 2000}, {"k": "sys", "t": "關掉 Codex，在同一個資料夾打開 Antigravity……", "gap": true, "w": 1300}]}, {"tool": "Antigravity", "title": "Antigravity", "hold": 500, "lines": [{"k": "you", "t": "做到哪了？"}, {"k": "ai", "t": "「跑營收觀察名單」已由前兩位 AI 建立草稿並補齊待確認欄位，目前停在等待取得代號與觀察期間。", "w": 2400}, {"k": "sys", "t": "關掉 Antigravity，在同一個資料夾打開 Grok Build……", "gap": true, "w": 1200}]}, {"tool": "Grok Build", "title": "Grok Build", "hold": 2200, "lines": [{"k": "you", "t": "做到哪了？"}, {"k": "ai", "t": "營收觀察名單目前停在草稿，下一步是確認代號與觀察期間。", "w": 2600}]}]}}</script>
+<script type="application/json" id="aiz-config">{"lang": "zh-TW", "repoSlug": "GsirGinRay/aizbrain", "dlWin": "下載 Windows 版", "dlMac": "下載 Mac 版", "versionNote": "最新版 {version} · 支援 Windows 與 macOS · MIT 授權", "sendLink": "把網址傳到電腦", "linkCopied": "網址已複製，請用電腦打開", "otherOs": "查看所有下載", "afterWin": "<b>開始下載了。<\/b>安裝時如果看到「已保護您的電腦」，按<b>其他資訊<\/b>，再按<b>仍要執行<\/b>。會跳出這個畫面，是因為 App 沒有付費的程式碼簽章憑證。裝好之後照著<a href='#start'>快速開始<\/a>做。", "afterMac": "<b>開始下載了。<\/b>把 App 拖進「應用程式」，先打開一次，再到<b>系統設定 → 隱私權與安全性<\/b>按<b>強制打開<\/b>。裝好之後照著<a href='#start'>快速開始<\/a>做。", "replay": "重播", "demo": {"file": [["h", "# 待辦"], ["", ""], ["task", "- [ ] #task 跑營收觀察名單 🔺 ⏳ 2026-11-02"], ["", ""]], "steps": [{"tool": "Claude Code", "title": "Claude Code", "lines": [{"k": "you", "t": "今天最重要的任務是什麼？只做第一步。"}, {"k": "ai", "t": "今天最重要的任務是「跑營收觀察名單」（P1）。", "w": 1100}, {"k": "tool", "t": "● 寫入 知識/營收觀察名單（虛構公司草稿）.md", "w": 900}, {"k": "file", "t": [["b", "  ### AI 工作紀錄（Claude Code）"], ["", "  - 做了什麼：存好三行觀察草稿"], ["", "  - 結果在哪：知識/營收觀察名單.md"], ["muted", "  - 下一步：確認草稿格式"]], "w": 1300}, {"k": "ai", "t": "草稿存好了，也在任務下寫了工作紀錄，到此停止。", "gap": true, "w": 1500}, {"k": "sys", "t": "關掉 Claude Code，在同一個資料夾打開 Codex……", "gap": true, "w": 1500}]}, {"tool": "Codex", "title": "Codex", "hold": 500, "lines": [{"k": "you", "t": "做到哪了？"}, {"k": "ai", "t": "目前已完成三點營收觀察草稿，我接著做下一步。", "w": 1400}, {"k": "tool", "t": "● 修改 知識/營收觀察名單（虛構公司草稿）.md", "w": 900}, {"k": "file", "t": [["", ""], ["b", "  ### AI 工作紀錄（Codex）"], ["", "  - 做了什麼：補上待確認欄位"], ["", "  - 結果在哪：同一份草稿"], ["muted", "  - 下一步：取得代號與觀察期間"]], "w": 1300}, {"k": "ai", "t": "我已補上下一步所需的欄位，並寫回工作紀錄，現在停下來。", "gap": true, "w": 2000}, {"k": "sys", "t": "關掉 Codex，在同一個資料夾打開 Antigravity……", "gap": true, "w": 1300}]}, {"tool": "Antigravity", "title": "Antigravity", "hold": 500, "lines": [{"k": "you", "t": "做到哪了？"}, {"k": "ai", "t": "「跑營收觀察名單」已由前兩位 AI 建立草稿並補齊待確認欄位，目前停在等待取得代號與觀察期間。", "w": 2400}, {"k": "sys", "t": "關掉 Antigravity，在同一個資料夾打開 Grok Build……", "gap": true, "w": 1200}]}, {"tool": "Grok Build", "title": "Grok Build", "hold": 2200, "lines": [{"k": "you", "t": "做到哪了？"}, {"k": "ai", "t": "營收觀察名單目前停在草稿，下一步是確認代號與觀察期間。", "w": 2600}]}]}}</script>
 <script src="/assets/app.js" defer></script>
 </body>
 </html>

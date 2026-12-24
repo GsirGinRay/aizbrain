@@ -57,6 +57,18 @@ Prefer an app? [Download for Windows or Mac](https://github.com/GsirGinRay/aizbr
 
 Any model works if its tool can read your folder. A web chat can't read files on your computer, so ChatGPT on the web only joins through a client that can. The model also needs to be able to read files. If it doesn't look on its own, tell it to read `AGENTS.md` first. See [docs/ai-handoff.md](docs/ai-handoff.md) for the details.
 
+## Why not just CLAUDE.md or chat memory?
+
+Keep using both. They cover your rules and preferences; AIzBrain adds the part that changes every day.
+
+| | Memory in a chat app | A rules file you maintain | AIzBrain |
+| --- | --- | --- | --- |
+| Another company's AI can use it | Stays with that app | If the tool reads that file | Any tool that can read the folder |
+| Knows what was done and what's next | Only from its own chats | Only if you write it down | Each AI leaves a log, and hooks remind it |
+| Shows today's work | You ask in a chat | A text file | Today page, calendar, board, reminders |
+
+**Already have notes or a `CLAUDE.md`?** Setup only adds missing files and leaves yours alone. Add one line to your own `CLAUDE.md` or `AGENTS.md`: "Read .ai/INSTRUCTIONS.md first."
+
 ## The app
 
 <img src="apps/website/public/assets/screens/today-en.webp" alt="Today page with sample data">
@@ -133,6 +145,8 @@ One feature is paid, because it depends on a hosted service: **today's list on y
 Replace `claude` with `codex` or `antigravity`, and `install` with `uninstall` to remove them.
 
 ## Contributing
+
+If AIzBrain saves you from explaining things twice, a star helps other people find it.
 
 Issues and pull requests are welcome, in English or Chinese. See [CONTRIBUTING.md](CONTRIBUTING.md), the [good first issues](https://github.com/GsirGinRay/aizbrain/labels/good%20first%20issue) and the [changelog](CHANGELOG.md).
 

@@ -59,6 +59,18 @@ claude          # 也可以用 codex、grok、opencode……
 
 只要工具讀得到你的資料夾，換哪個模型都可以。網頁聊天看不到你電腦裡的檔案，所以網頁版 ChatGPT 要透過讀得到檔案的工具才能接上；模型也要能讀檔案；如果它沒有自己去讀，跟它說「先讀 `AGENTS.md`」就好。
 
+## 有 CLAUDE.md 和聊天記憶，還需要這個嗎？
+
+那兩個可以繼續用，它們記的是規則和偏好。AIzBrain 補上每天都在變的部分：工作做到哪裡。
+
+| | 聊天 App 的記憶 | 自己維護的規則檔 | AIzBrain |
+| --- | --- | --- | --- |
+| 換一家 AI 也能用 | 只留在那個 App 裡 | 工具要會讀那份檔案 | 讀得到資料夾就行 |
+| 知道做了什麼、下一步是什麼 | 只知道自己聊過的 | 要你自己寫進去 | 每家 AI 都留紀錄，忘了寫 hook 會提醒 |
+| 看得到今天的工作 | 要在聊天裡問 | 一份文字檔 | 今日頁、日曆、看板、提醒 |
+
+**已經有筆記或 `CLAUDE.md`？** 建立時只會新增還沒有的檔案，原本的不會動。在你自己的 `CLAUDE.md` 或 `AGENTS.md` 加一行「先讀 .ai/INSTRUCTIONS.md」就接得上。
+
 ## App 畫面
 
 <img src="apps/website/public/assets/screens/today-zh-TW.webp" alt="今日頁，使用虛構資料">
@@ -135,6 +147,8 @@ claude          # 也可以用 codex、grok、opencode……
 把 `claude` 換成 `codex` 或 `antigravity`；把 `install` 換成 `uninstall` 就能移除。
 
 ## 參與開發
+
+如果 AIzBrain 讓你少重講一遍，按一顆星星能讓更多人找到它。
 
 歡迎用中文或英文回報問題、送 Pull Request。請看 [CONTRIBUTING.md](CONTRIBUTING.md)、[適合新手的 issue](https://github.com/GsirGinRay/aizbrain/labels/good%20first%20issue) 和[更新紀錄](CHANGELOG.md)。
 

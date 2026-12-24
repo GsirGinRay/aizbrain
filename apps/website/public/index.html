@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://aizbrain.com/">
 <link rel="alternate" hreflang="en" href="https://aizbrain.com/">
 <link rel="alternate" hreflang="zh-TW" href="https://aizbrain.com/zh-TW/">
+<link rel="alternate" hreflang="x-default" href="https://aizbrain.com/">
 <link rel="icon" href="/assets/logo-64.png" type="image/png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aizbrain.com/">
@@ -19,6 +20,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/assets/styles.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "AIzBrain", "description": "Free, open-source and local. Tasks, context and AI handoffs live in Markdown on your computer, so any AI model can pick up where the last one stopped.", "url": "https://aizbrain.com/", "applicationCategory": "ProductivityApplication", "operatingSystem": "Windows, macOS", "license": "https://opensource.org/license/mit", "sameAs": "https://github.com/GsirGinRay/aizbrain", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 </head>
 <body data-lang="en">
 <a class="skip" href="#main">Skip to content</a>
@@ -27,13 +29,14 @@
     <a class="brand" href="/"><img src="/assets/logo-64.png" alt="" width="32" height="32"><span><b>AI</b>zBrain</span></a>
     <nav class="nav-links" aria-label="Main">
       <a href="#how">How it works</a>
+      <a href="#start">Quick start</a>
       <a href="#product">The app</a>
       <a href="#trust">Your data</a>
       <a href="#pricing">Pricing</a>
     </nav>
     <div class="nav-end">
       <a class="lang" href="/zh-TW/" hreflang="zh-TW" lang="zh-TW">繁體中文</a>
-      <a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>GitHub</a>
+      <a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg><span class="star-long">Star on GitHub</span><span class="star-short">Star</span><span data-stars hidden></span></a>
     </div>
   </div>
 </header>
@@ -47,9 +50,10 @@
       <p class="lead">Your AI hits its limit halfway through? Open any other AI in the same folder and ask where things stand. Your tasks, context and AI handoffs live in plain Markdown on your computer, so the next model picks up where the last one stopped.</p>
       <div class="cta">
         <a class="btn btn-gold" data-download href="https://github.com/GsirGinRay/aizbrain/releases/latest">Download</a>
-        <div class="copy"><span><i>$</i> npx aizbrain init</span><button type="button" data-copy="npx aizbrain init" data-done="Copied">Copy</button></div>
+        <a class="btn btn-line" href="#start">Try it without installing</a>
       </div>
       <p class="cta-note" data-version-note>Windows and macOS · MIT license</p>
+      <p class="after" data-after hidden role="status"></p>
     </div>
 
     <div class="demo" id="demo" aria-label="A replay of Claude Code, Codex, Antigravity and Grok Build handing off a task through a Markdown file">
@@ -78,7 +82,7 @@
   <div class="wrap">
     <div class="sec-head reveal"><div class="kicker">HOW IT WORKS</div><h2>Three plain files do the handoff.</h2></div>
     <div class="steps reveal">
-      <article class="step"><div class="num">01</div><h3>Set up a folder</h3><p>One command, or a few clicks in the app. Entry files point every AI tool at the same rules.</p><pre class="snippet"><span class="d">$</span> npx aizbrain init
+      <article class="step"><div class="num">01</div><h3>Set up a folder</h3><p>One command, or a few clicks in the app. Entry files point every AI tool at the same rules.</p><pre class="snippet"><span class="d">$</span> npx aizbrain init my-second-brain
 <span class="g">+</span> .ai/INSTRUCTIONS.md
 <span class="g">+</span> .ai/INDEX.md
 <span class="g">+</span> CLAUDE.md  AGENTS.md
@@ -97,28 +101,50 @@ Claude Code → next: tighten intro</pre></article>
   </div>
 </section>
 
+<section id="start" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal"><div class="kicker">QUICK START</div><h2>Hand off your first task today.</h2><p class="sub">Pick one way in. Both work on the same files, so you can add the other later.</p></div>
+    <div class="paths reveal">
+      <article class="path">
+        <h3>With the app</h3><p>For a calendar, board and reminders. No command line.</p>
+        <ol><li>Install it. If Windows warns you, click <b>More info → Run anyway</b>. On a Mac, use <b>Privacy &amp; Security → Open Anyway</b>.</li><li>Choose a folder. A new one or your Obsidian vault both work.</li><li>Go to <b>Settings → Build knowledge architecture → New architecture templates</b> and tick <b>AI handoff</b>.</li></ol>
+        <a class="btn btn-gold" data-download href="https://github.com/GsirGinRay/aizbrain/releases/latest">Download</a>
+      </article>
+      <article class="path">
+        <h3>With one command</h3><p>For people already using a terminal. Needs Node.js, installs nothing else.</p>
+        <ol><li>Create the folder:<div class="copy"><span>npx aizbrain init my-second-brain</span><button type="button" data-copy="npx aizbrain init my-second-brain" data-done="Copied">Copy</button></div></li><li>Open <code>my-second-brain</code> in Claude Code or another AI tool.</li><li>Using Codex? Connect it with <code>npx aizbrain hook install codex</code>.</li></ol>
+      </article>
+    </div>
+    <div class="try reveal"><h3>Then test the handoff</h3><p>Open the same folder in two different AI tools.</p>
+      <div class="asks"><div><span>Ask the first AI</span><q>What should I work on today?</q></div><div><span>After it finishes something, ask the second</span><q>Where did we leave off?</q></div></div>
+    </div>
+  </div>
+</section>
+
 <section id="tools" style="padding-top:0">
   <div class="wrap">
     <div class="sec-head reveal"><h2>Use any AI model you like.</h2><p class="sub">Hook-based tools get context automatically. Tools that read AGENTS.md or another rule file find the same instructions when they open the folder. The model needs to be able to read files. If it doesn’t look on its own, tell it to read AGENTS.md first.</p></div>
     <div class="tools reveal">
-      <div class="tool"><b>Claude Code</b><span class="pill hook">hooks + rules</span></div>
-      <div class="tool"><b>Codex</b><span class="pill hook">hooks + rules</span></div>
-      <div class="tool"><b>Antigravity</b><span class="pill hook">hooks + rules</span></div>
-      <div class="tool"><b>Grok Build</b><span class="pill hook">hooks + rules</span></div>
-      <div class="tool"><b>OpenCode</b><span class="pill rule">rule file</span></div>
-      <div class="tool"><b>Qwen Code</b><span class="pill rule">rule file</span></div>
-      <div class="tool"><b>Cursor</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Windsurf</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>VS Code</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Zed</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Warp</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>goose</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Amp</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Roo Code</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Kilo Code</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Junie</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Augment Code</b><span class="pill rule">AGENTS.md</span></div>
-      <div class="tool"><b>Any MCP client</b><span class="pill hook">MCP</span></div>
+      <div class="tool-row"><h3>Automatic, through hooks</h3><ul><li>Claude Code</li><li>Codex</li><li>Antigravity</li><li>Grok Build</li></ul></div>
+      <div class="tool-row"><h3>Through a rule file</h3><ul><li>Cursor</li><li>VS Code</li><li>Windsurf</li><li>OpenCode</li><li>Zed</li><li>Warp</li><li>Qwen Code</li><li>goose</li><li>Amp</li><li>Roo Code</li><li>Kilo Code</li><li>Junie</li><li>Augment Code</li></ul></div>
+      <div class="tool-row"><h3>MCP</h3><ul><li>Any MCP client</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="compare" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2>Why not just use CLAUDE.md or chat memory?</h2><p class="sub">Keep using both. They cover your rules and preferences. AIzBrain adds the part that changes every day: the work itself.</p></div>
+    <div class="table-scroll reveal" tabindex="0" role="region" aria-label="Why not just use CLAUDE.md or chat memory?">
+    <table class="price compare">
+      <thead><tr><td></td><th scope="col">Memory in a chat app</th><th scope="col">A rules file you maintain</th><th scope="col">AIzBrain</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Another company’s AI can use it</th><td>Stays with that app</td><td>Yes, if the tool reads that file</td><td>Yes, any tool that can read the folder</td></tr>
+        <tr><th scope="row">Knows what was done and what’s next</th><td>Only from its own chats</td><td>Only if you write it down</td><td>Each AI leaves a log, and hooks remind it if it forgets</td></tr>
+        <tr><th scope="row">Shows you today’s work</th><td>You ask in a chat</td><td>A text file</td><td>Today page, calendar, board and reminders</td></tr>
+        <tr><th scope="row">Where it lives</th><td>On the provider’s servers</td><td>On your computer</td><td>On your computer, backed up before every write</td></tr>
+      </tbody>
+    </table>
     </div>
   </div>
 </section>
@@ -197,6 +223,7 @@ Claude Code → next: tighten intro</pre></article>
       <details><summary>Do I need the desktop app for the AI handoff?</summary><p>No. <code>npx aizbrain init</code> sets up a folder with Node.js alone. The app adds the calendar, board, notifications and phone inbox on the same files.</p></details>
       <details><summary>Can ChatGPT on the web read my folder?</summary><p>No, a web chat can’t see files on your computer. Use a tool that can, such as Codex, Claude Code or Antigravity, or connect a client through the MCP server.</p></details>
       <details><summary>Does it read my AI conversations?</summary><p>No. Hooks read only your folder, never the conversation. Your AI provider’s own privacy terms still apply to whatever that tool reads.</p></details>
+      <details><summary>I already have notes or a CLAUDE.md. Will it overwrite them?</summary><p>No. Setup adds the files you don’t have yet and leaves your notes and <code>CLAUDE.md</code> alone. Connecting a tool also adds its hook to that tool’s settings file. If you already have a <code>CLAUDE.md</code> or <code>AGENTS.md</code>, add one line to it: “Read .ai/INSTRUCTIONS.md first.”</p></details>
       <details><summary>Can I use it with Obsidian?</summary><p>Yes. Repeat rules and similar tokens follow Obsidian Tasks, and the same folder can be open in both.</p></details>
     </div>
   </div>
@@ -210,7 +237,9 @@ Claude Code → next: tighten intro</pre></article>
       <a class="btn btn-gold" data-dl="win" href="https://github.com/GsirGinRay/aizbrain/releases/latest">Download for Windows</a>
       <a class="btn btn-line" data-dl="mac" href="https://github.com/GsirGinRay/aizbrain/releases/latest">Download for Mac</a>
     </div>
-    <p class="cta-note reveal">Prefer the terminal? <code style="font-family:var(--mono);color:var(--text)">npx aizbrain init</code></p>
+    <p class="after" data-after hidden role="status"></p>
+    <p class="cta-note reveal">Prefer the terminal? <code style="font-family:var(--mono);color:var(--text)">npx aizbrain init my-second-brain</code></p>
+    <div class="help reveal"><p>It’s built in the open. A star helps other people find it, and a problem you report helps us fix it.</p><div class="cta"><a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.6-4-1.6-.6-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.7 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></svg>Star on GitHub</a><a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain/issues/new/choose">Report a problem</a><a class="btn btn-line btn-sm" href="https://github.com/GsirGinRay/aizbrain/labels/good%20first%20issue">Good first issues</a></div></div>
   </div>
 </section>
 </main>
@@ -226,7 +255,7 @@ Claude Code → next: tighten intro</pre></article>
     <span class="end">MIT license · This site uses no cookies or analytics.</span>
   </div>
 </footer>
-<script type="application/json" id="aiz-config">{"lang": "en", "repoSlug": "GsirGinRay/aizbrain", "dlWin": "Download for Windows", "dlMac": "Download for Mac", "versionNote": "Latest: {version} · Windows and macOS · MIT license", "replay": "Replay", "demo": {"file": [["h", "# Inbox"], ["", ""], ["task", "- [ ] #task Finish the launch post 🔺 ⏳ 2026-11-02"], ["", ""]], "steps": [{"tool": "Claude Code", "title": "Claude Code", "lines": [{"k": "you", "t": "What's the most important task today? Do the first part only."}, {"k": "ai", "t": "The most important task today is \"Finish the launch post\" (P1).", "w": 1100}, {"k": "tool", "t": "● Write Knowledge/Launch post draft.md", "w": 900}, {"k": "file", "t": [["b", "  ### AI work log (Claude Code)"], ["", "  - Done: drafted the three-sentence post"], ["", "  - Result: Knowledge/Launch post draft.md"], ["muted", "  - Next: review the draft"]], "w": 1300}, {"k": "ai", "t": "Saved the draft, logged the work under the task, and stopped there.", "gap": true, "w": 1500}, {"k": "sys", "t": "Claude Code closed. Opening Codex in the same folder…", "gap": true, "w": 1500}]}, {"tool": "Codex", "title": "Codex", "hold": 500, "lines": [{"k": "you", "t": "Where did we leave off?"}, {"k": "ai", "t": "We left off with a three-sentence launch post awaiting review.", "w": 1400}, {"k": "tool", "t": "● Edit Knowledge/Launch post draft.md", "w": 900}, {"k": "file", "t": [["", ""], ["b", "  ### AI work log (Codex)"], ["", "  - Done: reviewed the draft, saved v2"], ["", "  - Result: removed unverified claims"], ["muted", "  - Next: confirm the launch URL"]], "w": 1300}, {"k": "ai", "t": "I reviewed and revised the draft, removed unsupported claims, and logged the handoff.", "gap": true, "w": 2000}, {"k": "sys", "t": "Codex closed. Opening Antigravity in the same folder…", "gap": true, "w": 1300}]}, {"tool": "Antigravity", "title": "Antigravity", "hold": 500, "lines": [{"k": "you", "t": "Where did we leave off?"}, {"k": "ai", "t": "We left off on “Finish the launch post”: Codex reviewed the draft and saved v2, leaving the launch URL to be confirmed.", "w": 2400}, {"k": "sys", "t": "Antigravity closed. Opening Grok Build in the same folder…", "gap": true, "w": 1200}]}, {"tool": "Grok Build", "title": "Grok Build", "hold": 2200, "lines": [{"k": "you", "t": "Where did we leave off?"}, {"k": "ai", "t": "We left off after the launch post was reviewed and unverified claims were removed. Next is confirming the launch URL.", "w": 2600}]}]}}</script>
+<script type="application/json" id="aiz-config">{"lang": "en", "repoSlug": "GsirGinRay/aizbrain", "dlWin": "Download for Windows", "dlMac": "Download for Mac", "versionNote": "Latest: {version} · Windows and macOS · MIT license", "sendLink": "Send this page to my computer", "linkCopied": "Link copied. Open it on your computer", "otherOs": "See all downloads", "afterWin": "<b>Your download is starting.<\/b> If Windows says “protected your PC”, click <b>More info<\/b>, then <b>Run anyway<\/b>. It appears because the app has no paid signing certificate. Then follow the <a href='#start'>quick start<\/a>.", "afterMac": "<b>Your download is starting.<\/b> Drag the app into Applications and open it once. Then click <b>Open Anyway<\/b> in <b>System Settings → Privacy &amp; Security<\/b>. Next, follow the <a href='#start'>quick start<\/a>.", "replay": "Replay", "demo": {"file": [["h", "# Inbox"], ["", ""], ["task", "- [ ] #task Finish the launch post 🔺 ⏳ 2026-11-02"], ["", ""]], "steps": [{"tool": "Claude Code", "title": "Claude Code", "lines": [{"k": "you", "t": "What's the most important task today? Do the first part only."}, {"k": "ai", "t": "The most important task today is \"Finish the launch post\" (P1).", "w": 1100}, {"k": "tool", "t": "● Write Knowledge/Launch post draft.md", "w": 900}, {"k": "file", "t": [["b", "  ### AI work log (Claude Code)"], ["", "  - Done: drafted the three-sentence post"], ["", "  - Result: Knowledge/Launch post draft.md"], ["muted", "  - Next: review the draft"]], "w": 1300}, {"k": "ai", "t": "Saved the draft, logged the work under the task, and stopped there.", "gap": true, "w": 1500}, {"k": "sys", "t": "Claude Code closed. Opening Codex in the same folder…", "gap": true, "w": 1500}]}, {"tool": "Codex", "title": "Codex", "hold": 500, "lines": [{"k": "you", "t": "Where did we leave off?"}, {"k": "ai", "t": "We left off with a three-sentence launch post awaiting review.", "w": 1400}, {"k": "tool", "t": "● Edit Knowledge/Launch post draft.md", "w": 900}, {"k": "file", "t": [["", ""], ["b", "  ### AI work log (Codex)"], ["", "  - Done: reviewed the draft, saved v2"], ["", "  - Result: removed unverified claims"], ["muted", "  - Next: confirm the launch URL"]], "w": 1300}, {"k": "ai", "t": "I reviewed and revised the draft, removed unsupported claims, and logged the handoff.", "gap": true, "w": 2000}, {"k": "sys", "t": "Codex closed. Opening Antigravity in the same folder…", "gap": true, "w": 1300}]}, {"tool": "Antigravity", "title": "Antigravity", "hold": 500, "lines": [{"k": "you", "t": "Where did we leave off?"}, {"k": "ai", "t": "We left off on “Finish the launch post”: Codex reviewed the draft and saved v2, leaving the launch URL to be confirmed.", "w": 2400}, {"k": "sys", "t": "Antigravity closed. Opening Grok Build in the same folder…", "gap": true, "w": 1200}]}, {"tool": "Grok Build", "title": "Grok Build", "hold": 2200, "lines": [{"k": "you", "t": "Where did we leave off?"}, {"k": "ai", "t": "We left off after the launch post was reviewed and unverified claims were removed. Next is confirming the launch URL.", "w": 2600}]}]}}</script>
 <script src="/assets/app.js" defer></script>
 </body>
 </html>

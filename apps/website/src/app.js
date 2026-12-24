@@ -43,9 +43,55 @@
   tabs.forEach((tab) => { new Image().src = `/assets/screens/${tab.dataset.shot}-${cfg.lang}.webp`; });
 
   // Direct download links from the latest release; the release page stays the fallback.
-  const isMac = /Mac/i.test(navigator.platform) || /Macintosh/i.test(navigator.userAgent);
-  const primary = $("[data-download]");
-  primary.textContent = isMac ? cfg.dlMac : cfg.dlWin;
+  // The app runs on computers only, so a phone sends itself the link instead of an installer.
+  const ua = navigator.userAgent;
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const isMac = !isMobile && /Macintosh/i.test(ua);
+  const isWin = !isMobile && /Windows/i.test(ua);
+  const primaries = $$("[data-download]");
+  const canDownload = isMac || isWin;
+  if (canDownload) {
+    primaries.forEach((link) => { link.textContent = isMac ? cfg.dlMac : cfg.dlWin; });
+  } else if (isMobile) {
+    primaries.forEach((link) => {
+      link.textContent = cfg.sendLink;
+      link.addEventListener("click", async (event) => {
+        event.preventDefault();
+        const url = location.origin + location.pathname;
+        try {
+          if (navigator.share) { await navigator.share({ title: document.title, url }); return; }
+          await navigator.clipboard.writeText(url);
+          link.textContent = cfg.linkCopied;
+          setTimeout(() => { link.textContent = cfg.sendLink; }, 2400);
+        } catch (error) {
+          if (error.name !== "AbortError") location.href = link.href;
+        }
+      });
+    });
+  } else {
+    primaries.forEach((link) => { link.textContent = cfg.otherOs; });
+  }
+
+  // The system warns about unsigned apps right after the download, so explain it at that moment.
+  const explain = (link, mac) => link.addEventListener("click", () => {
+    const box = $("[data-after]", link.closest(".final") ?? $(".hero"));
+    if (link.closest("#start")) return; // the steps beside this button already say it
+    box.innerHTML = mac ? cfg.afterMac : cfg.afterWin;
+    box.hidden = false;
+  });
+  if (canDownload) primaries.forEach((link) => explain(link, isMac));
+  $$("[data-dl]").forEach((link) => explain(link, link.dataset.dl === "mac"));
+
+  // A star count helps once there is one worth showing.
+  const stars = $("[data-stars]");
+  fetch(`https://api.github.com/repos/${cfg.repoSlug}`)
+    .then((response) => (response.ok ? response.json() : null))
+    .then((repo) => {
+      if (!repo || repo.stargazers_count < 100) return;
+      stars.textContent = repo.stargazers_count.toLocaleString("en");
+      stars.hidden = false;
+    })
+    .catch(() => {});
   fetch(`https://api.github.com/repos/${cfg.repoSlug}/releases/latest`, { headers: { Accept: "application/vnd.github+json" } })
     .then((response) => (response.ok ? response.json() : null))
     .then((release) => {
@@ -54,11 +100,11 @@
       const win = find("_x64-setup.exe");
       const mac = find("_universal.dmg");
       const pick = isMac ? mac : win;
-      if (pick) primary.href = pick;
+      if (pick && canDownload) primaries.forEach((link) => { link.href = pick; });
       $$('[data-dl="win"]').forEach((link) => { if (win) link.href = win; });
       $$('[data-dl="mac"]').forEach((link) => { if (mac) link.href = mac; });
       const note = $("[data-version-note]");
-      if (note) note.textContent = cfg.versionNote.replace("{version}", release.tag_name);
+      if (note && !isMobile) note.textContent = cfg.versionNote.replace("{version}", release.tag_name);
     })
     .catch(() => {});
 

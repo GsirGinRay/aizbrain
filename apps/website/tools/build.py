@@ -30,6 +30,11 @@ def page(lang, strings):
         "dlWin": strings["dl_win"],
         "dlMac": strings["dl_mac"],
         "versionNote": strings["version_note"],
+        "sendLink": strings["send_link"],
+        "linkCopied": strings["link_copied"],
+        "otherOs": strings["other_os"],
+        "afterWin": strings["after_win"],
+        "afterMac": strings["after_mac"],
         "replay": strings["replay"],
         "demo": demo,
     }
@@ -37,6 +42,18 @@ def page(lang, strings):
     values["repo"] = f"https://github.com/{REPO_SLUG}"
     values["releases"] = f"https://github.com/{REPO_SLUG}/releases/latest"
     values["runtime"] = json.dumps(runtime, ensure_ascii=False).replace("</", "<\\/")
+    values["jsonld"] = json.dumps({
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "AIzBrain",
+        "description": strings["meta_desc"],
+        "url": "https://aizbrain.com" + strings["path"],
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "Windows, macOS",
+        "license": "https://opensource.org/license/mit",
+        "sameAs": values["repo"],
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+    }, ensure_ascii=False).replace("</", "<\\/")
     rendered = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], template)
     leftovers = re.findall(r"\{\{\w+\}\}", rendered)
     assert not leftovers, leftovers
