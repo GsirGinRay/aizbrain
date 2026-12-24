@@ -18,6 +18,9 @@
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
+	# no-transform stops Cloudflare from injecting its analytics script into the pages.
+	@pages not path /assets/*
+	header @pages Cache-Control "public, no-transform"
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=3600"
 }
