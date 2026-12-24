@@ -1,7 +1,7 @@
 {
   "name": "aizbrain",
-  "version": "0.1.1",
-  "description": "Give Claude Code, Codex, Antigravity and other AI tools one shared, local Markdown memory. One command, no app, no account.",
+  "version": "0.2.0",
+  "description": "Give Claude Code, Codex, Antigravity, OpenCode and other AI tools one shared, local Markdown memory. One command, no app, no account.",
   "license": "MIT",
   "type": "module",
   "homepage": "https://aizbrain.com",
@@ -15,6 +15,7 @@
     "claude-code",
     "codex",
     "antigravity",
+    "opencode",
     "mcp",
     "markdown",
     "second-brain",
