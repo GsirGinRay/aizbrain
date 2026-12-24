@@ -48,6 +48,37 @@ export function writeBackUpgradeChange(existing: LocalMarkdownFile | undefined):
   } as MarkdownChange;
 }
 
+export interface AiHandoffPlan {
+  /** Missing handoff files to create, and the write-back rules for an older INSTRUCTIONS.md. */
+  changes: MarkdownChange[];
+  /** The user's own entry files that do not mention INSTRUCTIONS.md. Never edited, only reported. */
+  unlinkedEntryFiles: string[];
+}
+
+/**
+ * What the AI handoff pack would do to a folder, given the `AI_HANDOFF_PATHS`
+ * files already in it. INDEX.md is left out: every load renders it.
+ */
+export function planAiHandoff(existing: readonly LocalMarkdownFile[]): AiHandoffPlan {
+  const byPath = new Map(existing.map((file) => [file.relativePath.replace(/\\/g, "/").toLowerCase(), file]));
+  const changes = scaffoldArchitectureChanges([...byPath.keys(), VAULT_INDEX_PATH], ["ai"]);
+  const upgrade = writeBackUpgradeChange(byPath.get(VAULT_INSTRUCTIONS_PATH.toLowerCase()));
+  if (upgrade) changes.push(upgrade);
+  const unlinkedEntryFiles = AI_ENTRY_FILES.filter((name) => {
+    const file = byPath.get(name.toLowerCase());
+    return file !== undefined && !mentionsInstructions(file);
+  });
+  return { changes, unlinkedEntryFiles };
+}
+
+function mentionsInstructions(file: LocalMarkdownFile): boolean {
+  try {
+    return decodeBase64(file.bytesBase64).replace(/\\/g, "/").toLowerCase().includes(VAULT_INSTRUCTIONS_PATH.toLowerCase());
+  } catch {
+    return false; // Not UTF-8: the tip is harmless, and the file is left alone either way.
+  }
+}
+
 function encodeBase64(text: string): string {
   return btoa(unescape(encodeURIComponent(text)));
 }
