@@ -184,10 +184,10 @@ export function SyncSettings({
         <p>{t("settings.recoveryLocalHelp")}</p>
         <div className="diagnostic-list">
           <span>
-            Watcher <b>{diagnostics?.watcherStatus ?? "stopped"}</b>
+            {t("settings.watcher")} <b>{t(diagnostics?.watcherStatus === "watching" ? "settings.watcher.on" : "settings.watcher.off")}</b>
           </span>
           <span>
-            Recovery <b>{diagnostics?.recoveryStatus ?? "none"}</b>
+            {t("settings.recoveryState")} <b>{t(diagnostics?.recoveryStatus === "pending" ? "settings.recoveryState.pending" : "settings.recoveryState.none")}</b>
           </span>
         </div>
       </section>

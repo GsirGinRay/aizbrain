@@ -52,7 +52,7 @@ export function WeeklyReviewDialog({ tasks, today, language, t, onClose }: {
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="modal review-modal" role="dialog" aria-modal="true" aria-label={t("review.title")} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
         <div className="modal-header">
-          <div><span className="eyebrow">WEEKLY REVIEW</span><h2>{t("review.title")}</h2></div>
+          <div><span className="eyebrow">{t("eyebrow.weeklyReview")}</span><h2>{t("review.title")}</h2></div>
           <button className="icon-button" aria-label={t("app.close")} title={t("app.close")} onClick={onClose} autoFocus><X aria-hidden="true" /></button>
         </div>
         <div className="review-week-nav">

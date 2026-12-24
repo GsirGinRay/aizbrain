@@ -206,7 +206,7 @@ export function CollectionEditor({
     {fillOpen && (
       <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setFillOpen(false); }}>
         <section className="modal" role="dialog" aria-modal="true" aria-label={t("collection.fillCopy")}>
-          <div className="modal-header"><div><span className="eyebrow">PROMPT</span><h2>{t("collection.fillCopy")}</h2></div><button className="icon-button" onClick={() => setFillOpen(false)} aria-label={t("app.close")} title={t("app.close")}><X aria-hidden="true" /></button></div>
+          <div className="modal-header"><div><span className="eyebrow">{t("eyebrow.prompt")}</span><h2>{t("collection.fillCopy")}</h2></div><button className="icon-button" onClick={() => setFillOpen(false)} aria-label={t("app.close")} title={t("app.close")}><X aria-hidden="true" /></button></div>
           <p>{t("collection.fillHelp")}</p>
           {variables.map((name) => (
             <label className="fill-field" key={name}>{name}<input value={fillValues[name] ?? ""} autoFocus={name === variables[0]} onChange={(event) => setFillValues((prev) => ({ ...prev, [name]: event.target.value }))} /></label>

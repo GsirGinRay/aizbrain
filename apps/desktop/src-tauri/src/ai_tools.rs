@@ -3,6 +3,7 @@
 
 use crate::ai_hook::{app_binary, find_vault_root, hook_statuses, set_hook, HookState, HookTool};
 use crate::error::NativeError;
+use crate::path_policy::display_path;
 use crate::{selected_root, AppState};
 use serde::Serialize;
 use std::path::Path;
@@ -26,11 +27,10 @@ pub struct AiToolsStatus {
 }
 
 fn status(tool: HookTool, state: HookState, path: &Path) -> AiToolStatus {
-    let path = path.to_string_lossy();
     AiToolStatus {
         tool: tool.id().to_owned(),
         state: state.label().to_owned(),
-        path: path.strip_prefix(r"\\?\").unwrap_or(&path).to_owned(),
+        path: display_path(path),
     }
 }
 

@@ -110,6 +110,16 @@ impl ScanCache {
     }
 }
 
+/// The path as people write it. `canonicalize` adds a `\\?\` prefix on Windows
+/// that means nothing to a reader and that many programs refuse.
+pub fn display_path(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    match text.strip_prefix(r"\\?\UNC\") {
+        Some(share) => format!(r"\\{share}"),
+        None => text.strip_prefix(r"\\?\").unwrap_or(&text).to_owned(),
+    }
+}
+
 fn cache_key(path: &Path) -> String {
     let text = path.to_string_lossy();
     let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
@@ -850,5 +860,18 @@ fn is_reparse_or_symlink(path: &Path, metadata: &fs::Metadata) -> bool {
     {
         let _ = path;
         false
+    }
+}
+
+#[cfg(test)]
+mod display_path_tests {
+    use super::display_path;
+    use std::path::Path;
+
+    #[test]
+    fn drops_the_windows_verbatim_prefix() {
+        assert_eq!(display_path(Path::new(r"\\?\D:\notes")), r"D:\notes");
+        assert_eq!(display_path(Path::new(r"\\?\UNC\server\share\notes")), r"\\server\share\notes");
+        assert_eq!(display_path(Path::new("/home/me/notes")), "/home/me/notes");
     }
 }

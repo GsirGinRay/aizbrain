@@ -71,7 +71,7 @@ export function WaitingPanel({ tasks, today, t, onOpenTask, onReceived }: {
   return (
     <section className="today-panel waiting-panel">
       <header>
-        <div><span className="eyebrow">WAITING FOR</span><h3>{t("today.waiting.title")}</h3></div>
+        <div><span className="eyebrow">{t("eyebrow.waiting")}</span><h3>{t("today.waiting.title")}</h3></div>
         <strong>{items.length}</strong>
       </header>
       <p className="waiting-hint">{due ? t("today.waiting.due", { count: due }) : t("today.waiting.hint")}</p>
@@ -209,7 +209,7 @@ export function WrapUpDialog({ tasks, today, t, onMove, onLowerPriority, onClose
     <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="modal wrap-up-modal" role="dialog" aria-modal="true" aria-label={t("today.wrap.title")} onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}>
         <div className="modal-header">
-          <div><span className="eyebrow">END OF DAY</span><h2>{t("today.wrap.title")}</h2></div>
+          <div><span className="eyebrow">{t("eyebrow.endOfDay")}</span><h2>{t("today.wrap.title")}</h2></div>
           <button className="icon-button" aria-label={t("app.close")} title={t("app.close")} onClick={onClose} autoFocus><X aria-hidden="true" /></button>
         </div>
         <div className="wrap-up-stats">

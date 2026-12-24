@@ -609,7 +609,7 @@ fn diagnostics(state: State<'_, AppState>) -> Result<DiagnosticsSnapshot, Native
         .lock()
         .map_err(|_| NativeError::Database)?
         .as_ref()
-        .map(|path| path.to_string_lossy().to_string());
+        .map(|path| crate::path_policy::display_path(path));
     snapshot.recovery_status = state.local_state.recovery_status()?;
     if let Some(root) = state
         .selected_vault

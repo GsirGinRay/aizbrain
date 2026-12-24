@@ -5,6 +5,9 @@ Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain
 ## Unreleased
 
 - After you choose your first folder, one optional step adds the AI handoff files, lists the AI tools that read them, and gives you two questions to try. Your own `CLAUDE.md` or `AGENTS.md` is never edited; you get one line to copy.
+- The folder path shown after the AI handoff step and in Settings no longer starts with `\\?\` on Windows, so you can copy it.
+- The first-run file review says that the automatic index `.ai/INDEX.md` stays when you cancel.
+- Small labels and the sync status in Settings follow the interface language.
 - Phone: edit a task's title, date, time, project and notes. Needs this desktop version.
 - Phone: name a new project from the project list when adding or editing a task. Needs this desktop version.
 - Phone: the list opens on today, with overdue tasks folded below it.

@@ -2025,7 +2025,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
           <section className="modal" role="dialog" aria-modal="true" aria-label={t("arch.title")}>
             <div className="modal-header">
               <div>
-                <span className="eyebrow">KNOWLEDGE ARCHITECTURE</span>
+                <span className="eyebrow">{t("eyebrow.architecture")}</span>
                 <h2>{t("arch.title")}</h2>
               </div>
               <button className="icon-button" onClick={() => setArchitectureOpen(false)} aria-label={t("app.close")} title={t("app.close")}>
@@ -2070,7 +2070,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
       {pendingScaffold && (
         <div className="modal-backdrop">
           <section className="modal" role="dialog" aria-modal="true" aria-label={t("arch.reviewLabel")}>
-            <div className="modal-header"><div><span className="eyebrow">HUMAN REVIEW</span><h2>{t("arch.reviewTitle")}</h2></div></div>
+            <div className="modal-header"><div><span className="eyebrow">{t("eyebrow.humanReview")}</span><h2>{t("arch.reviewTitle")}</h2></div></div>
             <p>{t("arch.reviewHelp")}</p>
             <ul className="review-list">{scaffoldPreviewPaths.map((path) => (<li key={path}><code>{path}</code></li>))}</ul>
             <div className="modal-actions">
@@ -2098,7 +2098,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
           <section className="modal" role="dialog" aria-modal="true" aria-label={t("layout.confirmTitle")}>
             <div className="modal-header">
               <div>
-                <span className="eyebrow">LAYOUT</span>
+                <span className="eyebrow">{t("eyebrow.layout")}</span>
                 <h2>{t("layout.confirmTitle")}</h2>
               </div>
               <button className="icon-button" onClick={() => { setPendingLayoutPlan(null); setPendingLayoutFiles(null); }} aria-label={t("app.close")} title={t("app.close")}>
@@ -2136,7 +2136,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
       {importPromptsOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setImportPromptsOpen(false); }}>
           <section className="modal" role="dialog" aria-modal="true" aria-label={t("prompts.importTitle")}>
-            <div className="modal-header"><div><span className="eyebrow">PROMPT LIBRARY</span><h2>{t("prompts.importTitle")}</h2></div><button className="icon-button" onClick={() => setImportPromptsOpen(false)} aria-label={t("app.close")} title={t("app.close")}><X aria-hidden="true" /></button></div>
+            <div className="modal-header"><div><span className="eyebrow">{t("eyebrow.promptLibrary")}</span><h2>{t("prompts.importTitle")}</h2></div><button className="icon-button" onClick={() => setImportPromptsOpen(false)} aria-label={t("app.close")} title={t("app.close")}><X aria-hidden="true" /></button></div>
             <p>{t("prompts.importHelp", { root: activeVaultLayout().promptsCategory })}</p>
             <textarea className="prompt-json" rows={10} placeholder='{"version":"2.0.7","prompts":[{"name":"…","category":"…","content":"…"}]}' value={importText} onChange={(event) => setImportText(event.target.value)} />
             {importError && <p className="prompt-error" role="alert">{importError}</p>}
@@ -2150,7 +2150,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
       {exportPromptsOpen && (
         <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setExportPromptsOpen(false); }}>
           <section className="modal" role="dialog" aria-modal="true" aria-label={t("prompts.exportTitle")}>
-            <div className="modal-header"><div><span className="eyebrow">PROMPT LIBRARY</span><h2>{t("prompts.exportTitle")}</h2></div><button className="icon-button" onClick={() => setExportPromptsOpen(false)} aria-label={t("app.close")} title={t("app.close")}><X aria-hidden="true" /></button></div>
+            <div className="modal-header"><div><span className="eyebrow">{t("eyebrow.promptLibrary")}</span><h2>{t("prompts.exportTitle")}</h2></div><button className="icon-button" onClick={() => setExportPromptsOpen(false)} aria-label={t("app.close")} title={t("app.close")}><X aria-hidden="true" /></button></div>
             <p>{t("prompts.exportHelp")}</p>
             <textarea className="prompt-json" readOnly rows={12} value={exportText} />
             <div className="modal-actions">

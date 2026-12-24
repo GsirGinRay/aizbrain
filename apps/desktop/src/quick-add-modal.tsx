@@ -163,7 +163,7 @@ export function QuickAddModal({
       >
         <div className="modal-header">
           <div>
-            <span className="eyebrow">QUICK CAPTURE</span>
+            <span className="eyebrow">{t("eyebrow.quickCapture")}</span>
             <h2>{t("quick.title")}</h2>
           </div>
           <button className="icon-button" onClick={onClose} aria-label={t("app.close")} title={t("app.close")}>

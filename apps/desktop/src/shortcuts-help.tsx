@@ -54,7 +54,7 @@ export function ShortcutsDialog({ t, onClose }: { t: Translate; onClose: () => v
         onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}
       >
         <div className="modal-header">
-          <div><span className="eyebrow">KEYBOARD</span><h2>{t("shortcuts.title")}</h2></div>
+          <div><span className="eyebrow">{t("eyebrow.keyboard")}</span><h2>{t("shortcuts.title")}</h2></div>
           <button className="icon-button" aria-label={t("app.close")} title={t("app.close")} onClick={onClose} autoFocus><X aria-hidden="true" /></button>
         </div>
         {SHORTCUT_GROUPS.map((group) => (

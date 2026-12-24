@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import test from "node:test";
 
@@ -652,6 +652,18 @@ test("translate fills placeholders once and keeps user text literal", async () =
 test("status, error and label text in the main pages goes through t()", () => {
   const hardCoded = /(?:aria-label|ariaLabel|title|armLabel)=(?:"[^"]*[一-鿿]|\{`[^`]*[一-鿿])|set(?:Status|Error)\(\s*[`"][^`"]*[一-鿿]/;
   assert.equal(hardCoded.exec(app())?.[0] ?? null, null);
+});
+
+test("labels above dialog and section titles go through t()", () => {
+  const files = readdirSync(import.meta.dirname).filter((file) => file.endsWith(".tsx") && !file.endsWith(".test.tsx"));
+  const hardCoded = files.flatMap((file) =>
+    [...readFileSync(resolve(import.meta.dirname, file), "utf8").matchAll(/className="eyebrow">\s*([A-Za-z][^<{]*)</g)].map((match) => `${file}: ${match[1]}`));
+  assert.deepEqual(hardCoded, []);
+});
+
+test("the first-run review says the automatic index stays when you cancel", async () => {
+  const { translate } = await import("./ui-preferences");
+  for (const language of ["en", "zh-TW"] as const) assert.match(translate(language, "arch.reviewHelp"), /\.ai\/INDEX\.md/);
 });
 
 test("every interface string exists in both languages", async () => {
