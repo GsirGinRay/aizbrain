@@ -995,3 +995,37 @@ button.calendar-task-drag-handle svg{width:13px;height:13px}
 .review-empty { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 @media (max-width: 560px) { .review-stats { grid-template-columns: 1fr; } }
 .inbox-relay-today .checkbox-row { display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px; }
+.review-copy-fallback { display: grid; gap: 6px; margin-top: 14px; color: var(--muted); font-size: 13px; }
+.review-copy-fallback textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 9px; background: var(--paper); color: var(--ink); font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; resize: vertical; }
+/* Month cells are a seventh of the grid, so the grid's own width decides what fits: the
+   day panel takes 340px of it at any window size. First the grip goes (the chip itself
+   still drags) and titles wrap to a second line, then they give way to project-coloured
+   dots and a count. */
+.month-grid { container: month-grid / inline-size; }
+.calendar-day-summary { display: none; flex-wrap: wrap; align-items: center; gap: 3px; margin-top: 8px; }
+.calendar-day-summary b { margin-left: 2px; font-size: 12px; line-height: 1; }
+.calendar-day-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--project-accent, #444); }
+.calendar-day-dot.completed-task { opacity: .4; }
+.calendar-day-dot.most-important { background: var(--accent-red); }
+@container month-grid (max-width: 839px) {
+  .calendar-task-title .calendar-task-drag-handle { display: none; }
+  .calendar-task-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+}
+@container month-grid (max-width: 639px) {
+  .calendar-task-list { display: none; }
+  .calendar-day-summary { display: flex; }
+}
+.ai-tools-settings h2 { display: flex; align-items: center; gap: 8px; }
+.ai-tools-settings h2 svg { width: 18px; height: 18px; }
+.ai-tools-message { font-weight: 600; }
+.ai-tools-list { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.ai-tools-list li { display: grid; gap: 3px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
+.ai-tools-list label { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 650; cursor: pointer; }
+.ai-tools-list small { color: var(--muted); }
+.ai-tools-list .ai-tools-path { overflow-wrap: anywhere; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 11px; }
+.ai-tools-list .ai-tools-warning { color: var(--accent-red); font-weight: 600; }
+.ai-tools-list input[role="switch"] { appearance: none; position: relative; flex: 0 0 auto; width: 38px; height: 22px; margin: 0; border-radius: 99px; background: #9a9ca1; cursor: pointer; transition: background .15s ease; }
+.ai-tools-list input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s ease; }
+.ai-tools-list input[role="switch"]:checked { background: #16834c; }
+.ai-tools-list input[role="switch"]:checked::after { transform: translateX(16px); }
+.ai-tools-list input[role="switch"]:disabled { opacity: .5; cursor: default; }

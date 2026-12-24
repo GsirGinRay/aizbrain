@@ -53,8 +53,8 @@ claude          # 也可以用 codex、grok、opencode……
 
 | 工具 | 接法 |
 | --- | --- |
-| Claude Code、Grok Build、Codex、Antigravity | hook 加規則檔 |
-| OpenCode、Cursor、Windsurf、VS Code、Zed、Warp、goose、Amp、Roo Code、Kilo Code、Junie、Augment Code、Qwen Code | 規則檔（`AGENTS.md`、`QWEN.md`） |
+| Claude Code、Grok Build、Codex、Antigravity、OpenCode | hook 加規則檔 |
+| Cursor、Windsurf、VS Code、Zed、Warp、goose、Amp、Roo Code、Kilo Code、Junie、Augment Code、Qwen Code | 規則檔（`AGENTS.md`、`QWEN.md`） |
 | Claude Desktop 等支援 MCP 的工具 | `npx aizbrain mcp` |
 
 只要工具讀得到你的資料夾，換哪個模型都可以。網頁聊天看不到你電腦裡的檔案，所以網頁版 ChatGPT 要透過讀得到檔案的工具才能接上；模型也要能讀檔案；如果它沒有自己去讀，跟它說「先讀 `AGENTS.md`」就好。
@@ -138,13 +138,13 @@ claude          # 也可以用 codex、grok、opencode……
 
 **更新。** App 啟動時和每 6 小時檢查一次，安裝前會先問你，並用內建的公開金鑰驗證。更新不會動到你的 Markdown 資料夾。
 
-**不用命令列工具也能裝 hook。** 在設定建好「AI 委任架構」後：
+**不用命令列工具也能裝 hook。** 在設定建好「AI 委任架構」後，到**設定 → AI 工具**逐一打開開關，畫面會列出改了哪個檔案。也可以用指令：
 
 ```
 <App>\second-brain-workspace.exe --aizbrain-hook install claude <你的資料夾>
 ```
 
-把 `claude` 換成 `codex` 或 `antigravity`；把 `install` 換成 `uninstall` 就能移除。
+把 `claude` 換成 `codex`、`antigravity` 或 `opencode`；把 `install` 換成 `uninstall` 就能移除。
 
 ## 參與開發
 

@@ -252,3 +252,29 @@ test("schedule mode accepts an idea dropped onto an hour slot", () => {
     rendered.container.remove();
   }
 });
+
+test("each month cell carries a dot-and-count summary for narrow widths, next to the open day panel", () => {
+  const tasks = [
+    { ...task("a", "買牛奶", today), priority: "highest" as const },
+    task("b", "寫週報", today),
+    task("c", "回覆客戶", today),
+    task("d", "整理發票", today),
+    task("e", "訂機票", today),
+  ];
+  const rendered = renderCalendar(tasks);
+  try {
+    assert.ok(rendered.container.querySelector(".agenda"), "the day panel is open");
+    const summary = dayCell(rendered.container, today)!.querySelector<HTMLElement>(".calendar-day-summary");
+    assert.ok(summary, "a day with tasks has a summary");
+    assert.equal(summary!.textContent, "5", "the summary shows the full count and no cut-off titles");
+    assert.equal(summary!.getAttribute("aria-label"), "5 項");
+    assert.match(summary!.title, /買牛奶\n寫週報/, "the titles stay one hover away");
+    const dots = [...summary!.querySelectorAll<HTMLElement>(".calendar-day-dot")];
+    assert.equal(dots.length, 3);
+    assert.ok(dots.some((dot) => dot.classList.contains("most-important")));
+    assert.ok(dots[0]!.style.getPropertyValue("--project-accent"), "dots carry the project colour");
+    assert.equal(dayCell(rendered.container, tomorrow)!.querySelector(".calendar-day-summary"), null, "an empty day stays empty");
+  } finally {
+    rendered.container.remove();
+  }
+});

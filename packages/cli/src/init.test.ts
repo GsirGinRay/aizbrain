@@ -75,6 +75,7 @@ describe("init", () => {
     assert.ok(jsonAt(vault, ".claude/settings.json").hooks.Stop[0].hooks[0].command.includes("--aizbrain-hook stop"));
     assert.ok(!fs.existsSync(path.join(vault, ".gemini")), "Gemini CLI is no longer connected by default");
     assert.ok(jsonAt(vault, ".agents/hooks.json").aizbrain.Stop[0].command.endsWith("--aizbrain-hook stop --format antigravity"));
+    assert.ok(readFile(vault, ".opencode/plugins/aizbrain.js").includes("--aizbrain-hook"));
     assert.ok(out.stdout.includes("Next:"));
     assert.ok(out.stdout.includes("Codex was not touched"));
     assert.ok(!fs.existsSync(path.join(home, "codex-home")), "Codex is per user: only when listed");
@@ -348,6 +349,7 @@ describe("today, index and doctor", () => {
     assert.ok(out.stdout.includes("Claude Code and Grok Build: connected."));
     assert.ok(!out.stdout.includes("Gemini"));
     assert.ok(out.stdout.includes("Codex: not connected."));
+    assert.ok(out.stdout.includes("OpenCode: not connected."));
     fs.rmSync(path.join(vault, ".ai/bin/aizbrain-hook.mjs"));
     assert.ok(run("doctor", vault).stdout.includes("is missing"));
   });

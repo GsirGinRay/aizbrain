@@ -10,6 +10,7 @@
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build --no-bundle",
     "tauri:installer": "tauri build --bundles nsis",
+    "tauri:linux": "tauri build --bundles deb,appimage",
     "tauri:mac": "tauri build --target universal-apple-darwin --bundles app,dmg"
   },
   "dependencies": {

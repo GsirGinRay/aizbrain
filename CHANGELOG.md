@@ -2,6 +2,15 @@
 
 Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain/releases).
 
+## Unreleased
+
+- The weekly review has a Copy as Markdown button.
+- Month view stays readable next to the day panel: titles wrap to two lines, and narrow cells show coloured dots and a count.
+- Settings has an AI tools section: one switch per tool connects or disconnects its hooks and shows the file it changed.
+- OpenCode gets today's context and the write-back reminder through a plugin: `aizbrain hook install opencode`, or `--aizbrain-hook install opencode` with the app. `aizbrain init` adds it by default.
+- The app builds and runs on Linux (`.deb` and AppImage, as CI artifacts for now). Its private key is sealed with a key from the desktop keyring, or from a file only you can read when there is no keyring.
+- `--aizbrain-hook status <tool> <vault folder>` says whether a tool is connected.
+
 ## CLI 0.1.1
 
 - `aizbrain` no longer connects or lists Gemini CLI. Folders that already have its hooks can still run `aizbrain hook uninstall gemini`.

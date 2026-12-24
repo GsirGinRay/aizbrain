@@ -47,6 +47,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UiPreferencesContext, VIEW_KEYS, VIEW_TITLE_KEYS, describeError, newTask, taipeiDateKey, type DetailTarget, type Translate, type View } from "./app-shared";
 import { APP_VERSION } from "./app-version";
+import { AiToolsSettingsCard } from "./ai-tools-ui";
 import { AI_HANDOFF_PATHS, VAULT_INDEX_PATH, VAULT_INSTRUCTIONS_PATH, decodeBase64, renderIndexChange, scaffoldArchitectureChanges, writeBackUpgradeChange } from "./architecture";
 import appLogo from "./assets/app-logo.png";
 import { AttachmentProvider, createAttachmentApi } from "./attachment-context";
@@ -1632,6 +1633,9 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
         )}
         inboxRelayCard={native.inboxRelay && (
           <InboxRelaySettingsCard api={native.inboxRelay} t={t} onError={setError} />
+        )}
+        aiToolsCard={native.aiTools && (
+          <AiToolsSettingsCard api={native.aiTools} vault={diagnostics?.selectedVault ?? null} t={t} />
         )}
       />
     );

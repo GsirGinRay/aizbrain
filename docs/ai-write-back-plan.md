@@ -1,6 +1,6 @@
 # 計畫：AI 做完自動寫回
 
-狀態：M0～M2 完成（2026-10-25），M3 完成 Grok 與 Antigravity，M4～M6 未開始。對應 [feature-roadmap.md](feature-roadmap.md)「AI 協作」第 1 項。
+狀態：M0～M2 完成（2026-10-25），M3 完成 Grok 與 Antigravity，M4 完成 OpenCode 外掛（2.x 尚未實測），M5 完成，M6 未開始。對應 [feature-roadmap.md](feature-roadmap.md)「AI 協作」第 1 項。
 
 ## 目標
 
@@ -21,7 +21,7 @@
 | 層 | 做法 | 涵蓋 | 狀態 |
 | --- | --- | --- | --- |
 | 1. 說明檔規則 | INSTRUCTIONS 加「做完要寫回」；入口檔補上 `GEMINI.md`、`QWEN.md` | 所有能讀資料夾的 AI 工具 | ✅ |
-| 2. Hooks | 對話開始時帶入今天的重點；對話結束時檢查有沒有寫回，沒有就提醒一次 | Claude Code、Codex、Grok Build、Antigravity、Gemini CLI | ✅（Gemini CLI 無法實測，見下表） |
+| 2. Hooks | 對話開始時帶入今天的重點；對話結束時檢查有沒有寫回，沒有就提醒一次 | Claude Code、Codex、Grok Build、Antigravity、OpenCode、Gemini CLI | ✅（Gemini CLI 無法實測，見下表） |
 | 3. MCP | `log_work` 等工具（第 2 項） | App 版 AI、沒有 hooks 的工具 | 未開始 |
 
 ### 寫回格式
@@ -52,14 +52,16 @@ AI 做完一件事，在對應任務下面追加一段（英文 vault 用 `### A
 
 ### 安裝
 
-目前用指令安裝，設定頁的按鈕是 M5：
+設定頁的「AI 工具」每個工具一個開關，和下面的指令是同一套程式（`apps/desktop/src-tauri/src/ai_tools.rs`）：
 
 ```
 <App>.exe --aizbrain-hook install claude <vault 資料夾>
 <App>.exe --aizbrain-hook install codex  <vault 資料夾>
 <App>.exe --aizbrain-hook install gemini <vault 資料夾>
 <App>.exe --aizbrain-hook install antigravity <vault 資料夾>
-<App>.exe --aizbrain-hook uninstall <claude|codex|gemini|antigravity> <vault 資料夾>
+<App>.exe --aizbrain-hook install opencode <vault 資料夾>
+<App>.exe --aizbrain-hook uninstall <claude|codex|gemini|antigravity|opencode> <vault 資料夾>
+<App>.exe --aizbrain-hook status <claude|codex|gemini|antigravity|opencode> <vault 資料夾>
 ```
 
 | 工具 | 寫到哪 | 使用者要做的事 |
@@ -68,6 +70,7 @@ AI 做完一件事，在對應任務下面追加一段（英文 vault 用 `### A
 | Grok Build | 同上（Grok 讀 Claude 的設定檔） | 第一次在 vault 用 `/hooks-trust` 或 `--trust` 信任資料夾 |
 | Gemini CLI | `<vault>/.gemini/settings.json`（並設 `hooksConfig.enabled`） | 信任資料夾 |
 | Antigravity（CLI、IDE、2.0） | `<vault>/.agents/hooks.json` 裡名為 `aizbrain` 的 hook | 無（資料夾要在信任清單裡） |
+| OpenCode | `<vault>/.opencode/plugins/aizbrain.js`（整個檔案由 App 產生） | 無 |
 | Codex | `~/.codex/hooks.json`（或 `CODEX_HOME`） | 在 Codex 輸入 `/hooks`，審核並信任這兩個 hook |
 
 - Codex 實測時沒有載入專案層的 `.codex/hooks.json`（試過信任資料夾、`git init`、`--dangerously-bypass-hook-trust`），所以改裝在使用者層。hook 自己會判斷是不是在 vault 裡，在別的專案不會做任何事。
@@ -83,7 +86,7 @@ AI 做完一件事，在對應任務下面追加一段（英文 vault 用 `### A
 | Grok Build | 1.0.67 | `AGENTS.md`、`CLAUDE.md` | 同時送 camelCase 和 snake_case；Stop 有 `reason`（`end_turn`／`shutdown`）；SessionStart 的輸出只顯示給使用者，不進模型 | ✅ 讀 `.claude/settings.json`，自己寫回 |
 | Gemini CLI | 0.65.0 | `GEMINI.md` | 依官方文件：SessionStart、AfterAgent（exit 2 會重試） | 無法實測：個人 Google 帳號登入後回覆「This client is no longer supported for Gemini Code Assist for individuals」，要改用 Antigravity；只剩 API key 能用 |
 | Antigravity CLI（agy） | 1.4.0 | `AGENTS.md`、`GEMINI.md`、`.agents/rules/*.md` | 格式不同：camelCase，沒有 `cwd`（用 `workspacePaths`）、用 `conversationId`；開場回 `injectSteps`；Stop 有 `terminationReason`，要擋就回 `{"decision":"continue"}`；hook 指令以 `cmd /c` 執行。App 用 `--format antigravity` 轉換 | ✅ 開始帶入、自己寫回；要它不寫時被提醒一次，它就補寫了 |
-| OpenCode | 2.1.4 | `AGENTS.md` | 沒有 hooks；`.opencode/plugins/` 的外掛 `plugin list` 看得到，但 `opencode run` 沒有收到任何 `session.*` 事件 | 未完成（M4）；說明檔規則照樣有效 |
+| OpenCode | 2.1.4 | `AGENTS.md` | 沒有 hooks，改用外掛。1.x 的外掛函式在 2.x 不會執行（所以先前收不到 `session.*` 事件），2.x 要匯出 `setup(ctx)`；外掛檔同時匯出 `server`（1.x）與 `setup`（2.x），再執行同一個 hook 指令 | 1.19.5 用本機假模型實測（2026-12-22）：開始帶入、只問問題不打擾、改檔沒寫紀錄時提醒一次；2.x 依官方文件與原始碼撰寫，只有模擬測試，尚未實測。1.x 的 `opencode run` 答完就結束，收不到提醒 |
 | Qwen Code | — | `QWEN.md` | — | 未測：免費額度據報已停止 |
 | Kimi CLI | — | 待確認 | 第三方比較表說沒有 hooks | 未測：要訂閱 |
 
@@ -99,8 +102,8 @@ AI 做完一件事，在對應任務下面追加一段（英文 vault 用 `### A
 | M1 | INSTRUCTIONS 寫回規則（中英）、`GEMINI.md`、`QWEN.md`、舊 vault 補規則、INDEX「最近 AI 交接」 | ✅ |
 | M2 | hook 模式＋Claude Code、Codex | ✅ 單元測試 11 項；兩個 CLI 實測通過 |
 | M3 | Gemini CLI、Grok Build、Antigravity、Qwen Code | Grok ✅、Antigravity ✅；Gemini CLI 程式完成但個人帳號已停用，無法實測；Qwen 未測 |
-| M4 | OpenCode 外掛 | 未開始（外掛事件沒觸發，要先查清楚） |
-| M5 | 設定頁「連接 AI 工具」 | 未開始 |
+| M4 | OpenCode 外掛 | ✅ 1.x 實測通過；2.x 尚未實測 |
+| M5 | 設定頁「AI 工具」 | ✅ |
 | M6 | 文件、發版、影片素材 | 未開始 |
 
 ## 還沒做的

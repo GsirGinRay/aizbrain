@@ -38,6 +38,10 @@ at launch and every six hours. Pushing commits alone does not notify anyone.
 3. Publish when the build looks right:
    `npm run desktop:release -- --notes "What changed" --publish`.
 
+`.github/workflows/linux.yml` builds a `.deb` and an AppImage and keeps them as
+the run artifact `aizbrain-linux`. The release script does not publish them, and
+`latest.json` has no Linux entry, so Linux builds do not update themselves yet.
+
 Updates are verified with the minisign public key in `tauri.conf.json`. The
 private key lives outside the repository (`TAURI_SIGNING_PRIVATE_KEY` or
 `~/.tauri/second-brain-workspace.key`). Back it up: without it, installed apps

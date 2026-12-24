@@ -132,6 +132,13 @@ test("week calendar and idea inbox use compact responsive cards", () => {
   assert.doesNotMatch(styles, /\.idea-drawer article[^}]*min-width:220px/);
 });
 
+test("month cells swap titles for the dot summary by the grid's own width", () => {
+  const styles = css();
+  assert.match(styles, /\.month-grid \{ container: month-grid \/ inline-size; \}/);
+  assert.match(styles, /\.calendar-day-summary \{ display: none;/);
+  assert.match(styles, /@container month-grid \(max-width: 639px\) \{\s*\.calendar-task-list \{ display: none; \}\s*\.calendar-day-summary \{ display: flex; \}/);
+});
+
 test("idea inbox is calm by default and supports accessible quick deletion", () => {
   const source = app();
   const styles = css();

@@ -82,6 +82,28 @@ export interface AppUpdateCheck {
   notes: string | null;
 }
 
+/** Same ids as `HookTool::id` in `ai_hook.rs`. */
+export const AI_TOOL_IDS = ["claude", "codex", "antigravity", "opencode", "gemini"] as const;
+export type AiToolId = (typeof AI_TOOL_IDS)[number];
+const AI_TOOL_STATES = ["connected", "not-connected", "broken", "invalid"] as const;
+
+export interface AiToolStatus {
+  tool: AiToolId;
+  state: (typeof AI_TOOL_STATES)[number];
+  /** The settings or plugin file the switch changes. */
+  path: string;
+}
+
+export interface AiToolsStatus {
+  handoffReady: boolean;
+  tools: AiToolStatus[];
+}
+
+export interface AiToolsApi {
+  status(): Promise<AiToolsStatus>;
+  set(tool: AiToolId, enabled: boolean): Promise<AiToolStatus>;
+}
+
 export interface NativeAdapter {
   getDiagnostics(): Promise<DiagnosticsSnapshot>;
   pickVaultFolder(): Promise<string | null>;
@@ -100,6 +122,7 @@ export interface NativeAdapter {
   checkAppUpdate?(): Promise<AppUpdateCheck>;
   installAppUpdate?(): Promise<void>;
   showReminder?(title: string, body: string): Promise<void>;
+  aiTools?: AiToolsApi;
   inboxRelay?: InboxRelayApi;
 }
 
@@ -221,6 +244,15 @@ export function validateAppUpdateCheck(value: unknown): AppUpdateCheck {
     checked: record.checked,
     notes: record.notes === null || record.notes === undefined ? null : assertString(record.notes, "notes", 4000),
   };
+}
+
+function validateAiToolStatus(value: unknown): AiToolStatus {
+  const record = assertRecord(value);
+  assertExactKeys(record, ["tool", "state", "path"]);
+  const tool = AI_TOOL_IDS.find((id) => id === record.tool);
+  const state = AI_TOOL_STATES.find((name) => name === record.state);
+  if (!tool || !state) throw new Error("native AI tool status is invalid");
+  return { tool, state, path: assertString(record.path, "path", 4096) };
 }
 
 async function defaultInvoke(command: string, args?: Record<string, unknown>): Promise<unknown> {
@@ -372,6 +404,17 @@ export function createNativeAdapter(invoke: NativeInvoke = defaultInvoke): Nativ
     },
     async showReminder(title: string, body: string) {
       await invoke("show_reminder", { title, body });
+    },
+    aiTools: {
+      async status() {
+        const value = assertRecord(await invoke("ai_tools_status"));
+        assertExactKeys(value, ["handoffReady", "tools"]);
+        if (!Array.isArray(value.tools)) throw new Error("native AI tool status is invalid");
+        return { handoffReady: value.handoffReady === true, tools: value.tools.map(validateAiToolStatus) };
+      },
+      async set(tool, enabled) {
+        return validateAiToolStatus(await invoke("set_ai_tool", { tool, enabled }));
+      },
     },
     inboxRelay: {
       async status() {

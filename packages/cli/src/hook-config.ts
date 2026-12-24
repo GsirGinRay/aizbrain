@@ -6,12 +6,13 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { HOOK_FLAG } from "./hook";
 import { atomicReplace, resolveOwnFilePath } from "./vault-fs";
 
-export type HookTool = "claude" | "codex" | "gemini" | "antigravity";
+export type HookTool = "claude" | "codex" | "gemini" | "antigravity" | "opencode";
 
-export const VAULT_HOOK_TOOLS: readonly HookTool[] = ["claude", "antigravity"];
+export const VAULT_HOOK_TOOLS: readonly HookTool[] = ["claude", "antigravity", "opencode"];
 export const LISTED_HOOK_TOOLS: readonly HookTool[] = [...VAULT_HOOK_TOOLS, "codex"];
 /** Gemini CLI is unlisted, but folders set up by 0.1.0 can still have its hooks to find and remove. */
 export const ALL_HOOK_TOOLS: readonly HookTool[] = [...LISTED_HOOK_TOOLS, "gemini"];
@@ -25,6 +26,7 @@ export function parseHookTool(name: string): HookTool | null {
     case "codex": return "codex";
     case "gemini": case "gemini-cli": return "gemini";
     case "antigravity": case "agy": return "antigravity";
+    case "opencode": return "opencode";
     default: return null;
   }
 }
@@ -41,6 +43,7 @@ export function hookConfigPath(tool: HookTool, vault: string): string {
     case "claude": return path.join(vault, ".claude", "settings.json");
     case "gemini": return path.join(vault, ".gemini", "settings.json");
     case "antigravity": return path.join(vault, ".agents", "hooks.json");
+    case "opencode": return path.join(vault, ".opencode", "plugins", "aizbrain.js");
     case "codex": return path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "hooks.json");
   }
 }
@@ -101,10 +104,59 @@ export function applyHookEntries(config: unknown, tool: HookTool, script: string
 export class HookConfigError extends Error {}
 
 /**
+ * OpenCode has no hook settings: it loads this plugin, which runs the hook
+ * command. The desktop app writes the same file with its own command.
+ */
+export function opencodePlugin(script: string): string {
+  const template = fs.readFileSync(fileURLToPath(new URL("./opencode-plugin.js", import.meta.url)), "utf8").replace(/\r\n/g, "\n");
+  const command = JSON.stringify(["node", script.replace(/\\/g, "/"), HOOK_FLAG]);
+  return template.replace("const COMMAND = [];", () => `const COMMAND = ${command};`);
+}
+
+/** The command in a plugin file aizbrain wrote, or null when the file is someone else's. */
+function opencodeCommand(text: string): string[] | null {
+  const match = /^const COMMAND = (\[.*\]);\r?$/m.exec(text);
+  if (!match) return null;
+  try {
+    const command: unknown = JSON.parse(match[1]!);
+    return Array.isArray(command) && command.every((item) => typeof item === "string") && command.at(-1) === HOOK_FLAG ? command : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The whole file is ours, so it is replaced or deleted, never merged. */
+function updateOpencodePlugin(file: string, script: string, install: boolean): void {
+  let existing: string | null = null;
+  try {
+    existing = fs.readFileSync(file, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw new HookConfigError(`cannot read ${file}: ${(error as Error).message}`);
+  }
+  if (existing !== null && fs.lstatSync(file).isSymbolicLink()) throw new HookConfigError(`${file} is a link; left unchanged`);
+  if (existing !== null && !opencodeCommand(existing)) throw new HookConfigError(`${file} was not written by aizbrain; left unchanged`);
+  if (install) {
+    const updated = opencodePlugin(script);
+    if (existing === updated) return;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    atomicReplace(file, Buffer.from(updated, "utf8"));
+  } else if (existing !== null) {
+    fs.rmSync(file);
+    try {
+      fs.rmdirSync(path.dirname(file));
+      fs.rmdirSync(path.dirname(path.dirname(file)));
+    } catch {
+      // Something else lives in the folder; leave it.
+    }
+  }
+}
+
+/**
  * Install or remove the hook in one settings file. An existing file is copied
  * to `<file>.aizbrain-backup` first; one that is not valid JSON is left untouched.
  */
 export function updateHookConfig(file: string, tool: HookTool, script: string, install: boolean): void {
+  if (tool === "opencode") return updateOpencodePlugin(file, script, install);
   let existing: string | null = null;
   try {
     existing = fs.readFileSync(file, "utf8");
@@ -133,11 +185,12 @@ export function updateHookConfig(file: string, tool: HookTool, script: string, i
 /** The tool folders in the vault must be real folders, not links out of it. */
 function assertConfigInsideVault(tool: HookTool, vault: string): void {
   if (tool === "codex") return;
-  const folder = path.dirname(hookConfigPath(tool, vault));
-  try {
-    if (fs.lstatSync(folder).isSymbolicLink()) throw new HookConfigError(`${folder} is a link; left unchanged`);
-  } catch (error) {
-    if (error instanceof HookConfigError) throw error;
+  for (let folder = path.dirname(hookConfigPath(tool, vault)); folder !== vault && folder !== path.dirname(folder); folder = path.dirname(folder)) {
+    try {
+      if (fs.lstatSync(folder).isSymbolicLink()) throw new HookConfigError(`${folder} is a link; left unchanged`);
+    } catch (error) {
+      if (error instanceof HookConfigError) throw error;
+    }
   }
 }
 
@@ -220,6 +273,11 @@ export function readHookStatus(tool: HookTool, vault: string): HookStatus {
     text = fs.readFileSync(file, "utf8").replace(/^\uFEFF+/, "");
   } catch {
     return status("missing");
+  }
+  if (tool === "opencode") {
+    const program = opencodeCommand(text)?.at(-2) ?? null;
+    if (!program) return status("invalid");
+    return status(fs.existsSync(program) ? "connected" : "broken", program);
   }
   let config: unknown = {};
   try {

@@ -42,6 +42,9 @@ import {
   withReassignedRanks,
 } from "./task-reorder";
 
+/** Dots in a narrow month cell; the count beside them covers the rest. */
+const SUMMARY_DOTS = 3;
+
 export function Calendar({
   tasks,
   projects,
@@ -563,6 +566,24 @@ export function Calendar({
                         <small>{t("calendar.moreItems", { count: dayEntries.length - 4 })}</small>
                       )}
                     </div>
+                    {/* Shown by CSS instead of the titles when cells get too narrow to read them. */}
+                    {dayEntries.length > 0 && (
+                      <span
+                        className="calendar-day-summary"
+                        role="img"
+                        aria-label={t("calendar.items", { count: dayEntries.length })}
+                        title={dayEntries.map((entry) => entry.task.title).join("\n")}
+                      >
+                        {dayEntries.slice(0, SUMMARY_DOTS).map((entry) => (
+                          <i
+                            key={`${entry.task.id}:${entry.date}`}
+                            className={`calendar-day-dot ${entry.task.priority === "highest" ? "most-important" : ""} ${entry.task.status === "done" ? "completed-task" : ""}`}
+                            style={taskProjectStyle(entry.task)}
+                          />
+                        ))}
+                        <b>{dayEntries.length}</b>
+                      </span>
+                    )}
                     {dragTaskId && <i className="drop-hint">{t("calendar.dropHere")}</i>}
                   </section>
                 );

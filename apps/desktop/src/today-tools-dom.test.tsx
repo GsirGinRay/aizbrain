@@ -304,3 +304,53 @@ test("the weekly review shows this week's numbers and pages back a week", () => 
     cleanup();
   }
 });
+
+function stubClipboard(clipboard: unknown) {
+  const original = Object.getOwnPropertyDescriptor(window.navigator, "clipboard");
+  Object.defineProperty(window.navigator, "clipboard", { value: clipboard, configurable: true });
+  return () => {
+    if (original) Object.defineProperty(window.navigator, "clipboard", original);
+    else delete (window.navigator as unknown as Record<string, unknown>).clipboard;
+  };
+}
+
+test("the weekly review copies the shown week as Markdown and says so", async () => {
+  const copied: string[] = [];
+  const restore = stubClipboard({ writeText: async (text: string) => { copied.push(text); } });
+  const tasks = [
+    task("a", { status: "done", completedAt: TODAY, projectName: "官網" }),
+    task("b", { status: "done", completedAt: "2026-10-13" }),
+  ];
+  const { container, cleanup } = mount(<WeeklyReviewDialog tasks={tasks} today={TODAY} language="zh-TW" t={t} onClose={() => undefined} />);
+  try {
+    click(buttonByText(container, "複製成 Markdown"));
+    await tick();
+    assert.match(copied[0]!, /# 每週回顧 2026-10-19[\s\S]*任務a · 官網/);
+    assert.ok(buttonByText(container, "已複製"), "the button confirms the copy");
+    click(container.querySelector("button[aria-label='上一週']"));
+    await tick();
+    click(buttonByText(container, "複製成 Markdown"));
+    await tick();
+    assert.match(copied[1]!, /2026-10-12 – 2026-10-18[\s\S]*任務b/);
+    assert.equal(container.querySelector(".review-copy-fallback"), null);
+  } finally {
+    cleanup();
+    restore();
+  }
+});
+
+test("without a clipboard the weekly review shows the Markdown to copy by hand", async () => {
+  for (const clipboard of [undefined, { writeText: async () => { throw new Error("denied"); } }]) {
+    const restore = stubClipboard(clipboard);
+    const { container, cleanup } = mount(<WeeklyReviewDialog tasks={[]} today={TODAY} language="zh-TW" t={t} onClose={() => undefined} />);
+    try {
+      click(buttonByText(container, "複製成 Markdown"));
+      await tick();
+      assert.match(container.querySelector<HTMLTextAreaElement>(".review-copy-fallback textarea")!.value, /# 每週回顧/);
+      assert.equal(buttonByText(container, "已複製"), undefined);
+    } finally {
+      cleanup();
+      restore();
+    }
+  }
+});
