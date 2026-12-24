@@ -4,6 +4,11 @@ Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain
 
 ## Unreleased
 
+- After you choose your first folder, one optional step adds the AI handoff files, lists the AI tools that read them, and gives you two questions to try. Your own `CLAUDE.md` or `AGENTS.md` is never edited; you get one line to copy.
+- Phone: edit a task's title, date, time, project and notes. Needs this desktop version.
+- Phone: name a new project from the project list when adding or editing a task. Needs this desktop version.
+- Phone: the list opens on today, with overdue tasks folded below it.
+- Phone: new tasks are for today unless you type a date or choose "No date", and show in the list right away.
 - The weekly review has a Copy as Markdown button.
 - Month view stays readable next to the day panel: titles wrap to two lines, and narrow cells show coloured dots and a count.
 - Settings has an AI tools section: one switch per tool connects or disconnects its hooks and shows the file it changed.
@@ -14,13 +19,6 @@ Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain
 ## CLI 0.1.1
 
 - `aizbrain` no longer connects or lists Gemini CLI. Folders that already have its hooks can still run `aizbrain hook uninstall gemini`.
-
-## Unreleased
-
-- Phone: edit a task's title, date, time, project and notes. Needs this desktop version.
-- Phone: name a new project from the project list when adding or editing a task. Needs this desktop version.
-- Phone: the list opens on today, with overdue tasks folded below it.
-- Phone: new tasks are for today unless you type a date or choose "No date", and show in the list right away.
 
 ## 0.9.6 (2026-11-02)
 - No changes to the app. The website and README now cover local files and the one-task-a-day habit.

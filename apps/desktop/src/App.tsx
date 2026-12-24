@@ -47,8 +47,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { UiPreferencesContext, VIEW_KEYS, VIEW_TITLE_KEYS, describeError, newTask, taipeiDateKey, type DetailTarget, type Translate, type View } from "./app-shared";
 import { APP_VERSION } from "./app-version";
+import { AiHandoffStep, type AiHandoffStage } from "./ai-handoff-step";
 import { AiToolsSettingsCard } from "./ai-tools-ui";
-import { AI_HANDOFF_PATHS, VAULT_INDEX_PATH, VAULT_INSTRUCTIONS_PATH, decodeBase64, renderIndexChange, scaffoldArchitectureChanges, writeBackUpgradeChange } from "./architecture";
+import { AI_HANDOFF_PATHS, VAULT_INDEX_PATH, VAULT_INSTRUCTIONS_PATH, decodeBase64, planAiHandoff, renderIndexChange, scaffoldArchitectureChanges, writeBackUpgradeChange, type AiHandoffPlan } from "./architecture";
 import appLogo from "./assets/app-logo.png";
 import { AttachmentProvider, createAttachmentApi } from "./attachment-context";
 import { Board } from "./board-page";
@@ -235,6 +236,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
   const [templates, setTemplates] = useState<{ name: string; body: string }[]>([]);
   const [pendingScaffold, setPendingScaffold] = useState<MarkdownChange[] | null>(null);
   const [scaffoldPreviewPaths, setScaffoldPreviewPaths] = useState<string[]>([]);
+  const [aiHandoff, setAiHandoff] = useState<{ plan: AiHandoffPlan; stage: AiHandoffStage } | null>(null);
   const [pendingLayoutPlan, setPendingLayoutPlan] = useState<LayoutMigrationPlan | null>(null);
   const [pendingLayoutFiles, setPendingLayoutFiles] = useState<LocalMarkdownFile[] | null>(null);
   const [appUpdate, setAppUpdate] = useState<AppUpdateCheck | null>(null);
@@ -543,6 +545,50 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
     setOnboardingOpen(false);
   };
 
+  // The scan skips .ai/ and the root entry files, so read them one by one.
+  const readHandoffFiles = async (): Promise<LocalMarkdownFile[]> => {
+    const found: LocalMarkdownFile[] = [];
+    for (const path of AI_HANDOFF_PATHS) {
+      found.push(...await native.readMarkdownFiles([path]).catch(() => []));
+    }
+    return found;
+  };
+
+  const offerAiHandoff = async () => {
+    try {
+      const plan = planAiHandoff(await readHandoffFiles());
+      if (plan.changes.length > 0) setAiHandoff({ plan, stage: "offer" });
+      else if (plan.unlinkedEntryFiles.length > 0) setAiHandoff({ plan, stage: "done" });
+      else setAiHandoff(null);
+    } catch (cause) {
+      setError(t("arch.prepFailed", { error: describeError(cause, "SCAFFOLD_PREP_FAILED") }));
+    }
+  };
+
+  const createAiHandoff = async () => {
+    if (!aiHandoff) return;
+    setWorking(true);
+    setError("");
+    try {
+      await native.applyMarkdownChanges(aiHandoff.plan.changes);
+    } catch (cause) {
+      // Something changed on disk since the offer; show what is still missing.
+      await offerAiHandoff();
+      setError(t("arch.failed", { error: describeError(cause, "SCAFFOLD_FAILED") }));
+      setWorking(false);
+      return;
+    }
+    setAiHandoff({ plan: aiHandoff.plan, stage: "done" });
+    try {
+      await reloadLocal();
+      setStatus(t("aiHandoff.created"));
+    } catch (cause) {
+      setError(describeError(cause, "DIAGNOSTICS_FAILED"));
+    } finally {
+      setWorking(false);
+    }
+  };
+
   const prepareArchitecture = async (
     loaded?: {
       files: LocalMarkdownFile[];
@@ -560,13 +606,8 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
       const existingProjects = loaded?.projects ?? projects;
       const existingCollections = loaded?.collections ?? collections;
       const packs = options.packs ?? selectedPacks;
-      // The scan skips .ai/ and the root entry files; read them so existing
-      // ones are kept and an older INSTRUCTIONS.md only gets the write-back rules.
-      const handoffFiles: LocalMarkdownFile[] = [];
-      for (const path of AI_HANDOFF_PATHS) {
-        const found = await native.readMarkdownFiles([path]).catch(() => []);
-        handoffFiles.push(...found);
-      }
+      // Existing handoff files are kept; an older INSTRUCTIONS.md only gets the write-back rules.
+      const handoffFiles = await readHandoffFiles();
       const changes = scaffoldArchitectureChanges(
         [...existingFiles, ...handoffFiles].map((file) => file.relativePath),
         packs,
@@ -827,6 +868,14 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
     finishOnboarding();
     const local = await reloadLocal();
     if (local) await prepareArchitecture(local, { samples: true, packs: [] });
+    // Shown once the sample review above is confirmed or cancelled.
+    await offerAiHandoff();
+  };
+
+  /** Someone who skipped the welcome screen gets the same offer with their first folder. */
+  const chooseFolderInSettings = async (choose: () => Promise<boolean>) => {
+    const firstFolder = !diagnostics?.selectedVault;
+    if (await choose() && firstFolder) await offerAiHandoff();
   };
 
   useEffect(() => {
@@ -1484,7 +1533,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
     saveDraftWorkspace({ tasks: [], projects: [], collections: [] });
   }
 
-  async function selectVault(path = vaultInput) {
+  async function selectVault(path = vaultInput): Promise<boolean> {
     setWorking(true);
     setError("");
     try {
@@ -1492,10 +1541,12 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
       await flushDraftsToSelectedVault();
       setVaultInput("");
       await reloadLocal();
+      return true;
     } catch (cause) {
       setError(
         t("vault.useFailed", { error: describeError(cause, "VAULT_SELECTION_FAILED") }),
       );
+      return false;
     } finally {
       setWorking(false);
     }
@@ -1614,8 +1665,8 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
         vaultInput={vaultInput}
         setVaultInput={setVaultInput}
         working={working}
-        onBrowseVault={browseVault}
-        onSelectVault={() => selectVault()}
+        onBrowseVault={() => void chooseFolderInSettings(browseVault)}
+        onSelectVault={() => void chooseFolderInSettings(() => selectVault())}
         onOpenArchitecture={() => setArchitectureOpen(true)}
         onPreviewLayout={() => void prepareLayoutMigration()}
         appUpdate={appUpdate}
@@ -2028,6 +2079,19 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
             </div>
           </section>
         </div>
+      )}
+      {aiHandoff && !pendingScaffold && (
+        <AiHandoffStep
+          plan={aiHandoff.plan}
+          stage={aiHandoff.stage}
+          folder={diagnostics?.selectedVault ?? null}
+          hasTaskToday={tasks.some((task) => task.status !== "done" && task.taskDate === taipeiDateKey())}
+          busy={working}
+          error={error}
+          onCreate={() => void createAiHandoff()}
+          onClose={() => setAiHandoff(null)}
+          t={t}
+        />
       )}
       {pendingLayoutPlan && (
         <div className="modal-backdrop">

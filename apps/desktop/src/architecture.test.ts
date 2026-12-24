@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { CANONICAL_AI_DIR, renderVaultIndex, TEMPLATE_PACKS } from "@second-brain/brain-core";
-import { decodeBase64, renderIndexChange, scaffoldArchitectureChanges, VAULT_INDEX_PATH, writeBackUpgradeChange } from "./architecture";
+import { decodeBase64, planAiHandoff, renderIndexChange, scaffoldArchitectureChanges, VAULT_INDEX_PATH, writeBackUpgradeChange } from "./architecture";
 import type { LocalMarkdownFile } from "./vault";
 
 function file(relativePath: string, content: string): LocalMarkdownFile {
@@ -201,4 +201,22 @@ test("scaffolding keeps AI handoff files that the scan cannot see", () => {
   assert.ok(!paths.includes("CLAUDE.md"));
   assert.ok(paths.includes("GEMINI.md"));
   assert.ok(paths.includes("QWEN.md"));
+});
+
+test("planAiHandoff creates what is missing and only reports the user's own entry files", () => {
+  const fresh = planAiHandoff([]);
+  assert.deepEqual(
+    fresh.changes.map((change) => change.relativePath).sort(),
+    [".ai/INSTRUCTIONS.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "QWEN.md"],
+  );
+  assert.deepEqual(fresh.unlinkedEntryFiles, []);
+
+  const own = planAiHandoff([file("CLAUDE.md", "# Mine\n"), file("AGENTS.md", "Read `.ai\\INSTRUCTIONS.md` first.\n")]);
+  assert.ok(!own.changes.some((change) => /^(CLAUDE|AGENTS)\.md$/.test(change.relativePath)));
+  assert.deepEqual(own.unlinkedEntryFiles, ["CLAUDE.md"]);
+});
+
+test("planAiHandoff has nothing left to do in a folder that already has the handoff", () => {
+  const existing = planAiHandoff([]).changes.map((change) => file(change.relativePath, decodeBase64(change.replacementBase64!)));
+  assert.deepEqual(planAiHandoff(existing), { changes: [], unlinkedEntryFiles: [] });
 });

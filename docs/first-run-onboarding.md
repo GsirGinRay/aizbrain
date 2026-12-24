@@ -41,6 +41,7 @@ Notion、Linear、Todoist、Things 的第一次使用通常是：幾乎空的畫
 - 不要改 Session 1 的可見時間／筆記格式。
 - 不要改 `second-brain-task` / `id:` 標記。
 - 不要預設寫入 `CLAUDE.md` / `AGENTS.md`（AI 包改可選）。
+- 選好第一個資料夾、處理完示範內容後，可以有一個可跳過的「AI 交接」步驟：按下按鈕才建立 AI 包；使用者自己的 `CLAUDE.md` / `AGENTS.md` 不改，只給一行字讓他複製。
 - 不要做多步 wizard、帳號、雲端。
 - 不要把教學做成必須看完的 lightbox；可跳過、可刪示範。
 

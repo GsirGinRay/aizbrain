@@ -46,7 +46,7 @@ npx aizbrain hook install codex my-second-brain
 
 OpenCode loads plugins instead of reading hook settings, so its hook is one generated file, `.opencode/plugins/aizbrain.js`. The plugin runs the same hook command as the other tools and supports OpenCode 1.18.29 or newer and OpenCode 2. With OpenCode 1, `opencode run` exits as soon as the answer is done, so the write-back reminder only reaches interactive sessions there.
 
-The desktop app can build the same files from **Settings → Build architecture → AI handoff**. Then **Settings → AI tools** has one switch per tool that installs or removes its hook and shows the file it changed. The app keeps `.ai/INDEX.md` up to date while it runs. Without the app, the CLI hook refreshes that one file at session start.
+The desktop app offers the same files after you choose your first folder. You can skip that and add them later from **Settings → Build architecture → AI handoff**. Then **Settings → AI tools** has one switch per tool that installs or removes its hook and shows the file it changed. The app keeps `.ai/INDEX.md` up to date while it runs. Without the app, the CLI hook refreshes that one file at session start.
 
 ## Tools without hooks
 
