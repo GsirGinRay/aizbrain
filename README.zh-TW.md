@@ -24,7 +24,7 @@ Claude 做到一半額度用完？在同一個資料夾打開另一家 AI，問�
 
 ## 開始使用
 
-**一般使用者：** 到[最新版本頁面](https://github.com/GsirGinRay/aizbrain/releases/latest)下載安裝，第一次打開時選一個資料夾。要讓 AI 接得上，到「設定 → 建立知識架構 → 新建架構模板」勾選「AI 委任架構」。
+**一般使用者：** 到[最新版本頁面](https://github.com/GsirGinRay/aizbrain/releases/latest)下載安裝，第一次打開時選一個資料夾。接著按「加入 AI 交接」，再到「設定 → AI 工具」打開你在用的工具。
 
 **會用命令列的話，30 秒就能試：**
 
@@ -138,7 +138,7 @@ claude          # 也可以用 codex、grok、opencode……
 
 **更新。** App 啟動時和每 6 小時檢查一次，安裝前會先問你，並用內建的公開金鑰驗證。更新不會動到你的 Markdown 資料夾。
 
-**不用命令列工具也能裝 hook。** 在設定建好「AI 委任架構」後，到**設定 → AI 工具**逐一打開開關，畫面會列出改了哪個檔案。也可以用指令：
+**不用命令列工具也能裝 hook。** 第一次選好資料夾時按「加入 AI 交接」（之後也能從設定的「建立知識架構」加入），再到**設定 → AI 工具**逐一打開開關，畫面會列出改了哪個檔案。也可以用指令：
 
 ```
 <App>\second-brain-workspace.exe --aizbrain-hook install claude <你的資料夾>
