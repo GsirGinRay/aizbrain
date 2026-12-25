@@ -28,6 +28,26 @@ export function emptyUndoState(): UndoState {
   return { past: [], future: [] };
 }
 
+/**
+ * Optional fields are left out while a task has none, and saving leaves a
+ * missing field alone. Restoring a task from before one was set must say so.
+ */
+export function clearAddedFields(restored: readonly BrainTaskSnapshot[], current: readonly BrainTaskSnapshot[]): BrainTaskSnapshot[] {
+  const currentById = new Map(current.flatMap((task) => task.id ? [[task.id, task] as const] : []));
+  return restored.map((task) => {
+    const now = task.id ? currentById.get(task.id) : undefined;
+    if (!now) return task;
+    return {
+      ...task,
+      ...(now.toAi && task.toAi === undefined ? { toAi: false } : {}),
+      ...(["recurrence", "aiLogs", "aiOkAt", "spentMinutes"] as const).reduce<Partial<BrainTaskSnapshot>>(
+        (cleared, key) => now[key] != null && task[key] === undefined ? { ...cleared, [key]: null } : cleared, {}),
+      // An AI's own tick goes back to waiting for review, not to accepted.
+      ...(task.toAi && task.status === "done" && task.aiOkAt === undefined ? { aiOkAt: null } : {}),
+    };
+  });
+}
+
 function sameSnapshot(left: WorkspaceSnapshot, right: WorkspaceSnapshot): boolean {
   return (
     JSON.stringify(left.tasks) === JSON.stringify(right.tasks) &&

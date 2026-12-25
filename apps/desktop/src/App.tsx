@@ -24,6 +24,7 @@ import {
   type LayoutMigrationPlan,
   type RoutineTemplate,
   type TemplatePackId,
+  withAiAcceptance,
 } from "@second-brain/brain-core";
 import {
   ArrowLeft,
@@ -100,6 +101,7 @@ import {
   recordUndo,
   type UndoState,
   type WorkspaceSnapshot,
+  clearAddedFields,
 } from "./undo-history";
 import {
   applyDesiredSnapshot,
@@ -1024,6 +1026,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
     // judged against the vault as it is now, so two saves prepared from the
     // same stale render cannot each add a copy.
     const addFollowUps = (before: readonly BrainTaskSnapshot[]) => {
+      nextTasks = withAiAcceptance(before, nextTasks, localDateKey());
       nextTasks = withRecurringFollowUps(before, nextTasks, localDateKey(), {
         closedProjectIds: closedProjectIds(nextProjects),
       });
@@ -1259,7 +1262,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
     pendingWritesRef.current += 1;
     const tail = pendingPersistRef.current ?? Promise.resolve(true);
     const run = tail.catch(() => true).then(() =>
-      applyPersistLocal(snapshot.tasks, snapshot.projects, snapshot.collections, callerBase))
+      applyPersistLocal(clearAddedFields(snapshot.tasks, tasks), snapshot.projects, snapshot.collections, callerBase))
       .finally(() => {
         pendingWritesRef.current -= 1;
         writeGenerationRef.current += 1;

@@ -7,6 +7,7 @@ import type {
   TaskPriority,
   TaskStatus,
 } from "./types";
+import { isValidDateKey } from "./dates";
 import { formatRecurrence, parseRecurrence } from "./recurrence";
 import { deviceTimeZone } from "./time-zone";
 
@@ -18,7 +19,8 @@ export type TaskTokenKind =
   | "project"
   | "startTime"
   | "duration"
-  | "recurrence";
+  | "recurrence"
+  | "toAi";
 
 export interface TaskTokenSpan {
   kind: TaskTokenKind;
@@ -165,6 +167,10 @@ export function createCodeFenceTracker(): (rawLine: string) => boolean {
   };
 }
 
+function isCount(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
 function parseMarker(value: string | undefined): Partial<BrainTaskSnapshot> {
   if (!value) return {};
   try {
@@ -188,6 +194,9 @@ function parseMarker(value: string | undefined): Partial<BrainTaskSnapshot> {
       ...(typeof parsed.timeZone === "string" && parsed.timeZone.length <= 100
         ? { timeZone: parsed.timeZone }
         : {}),
+      ...(isCount(parsed.aiLogs) ? { aiLogs: parsed.aiLogs } : {}),
+      ...(typeof parsed.aiOkAt === "string" && isValidDateKey(parsed.aiOkAt) ? { aiOkAt: parsed.aiOkAt } : {}),
+      ...(isCount(parsed.spentMinutes) ? { spentMinutes: parsed.spentMinutes } : {}),
     };
   } catch {
     return {};
@@ -293,6 +302,15 @@ function findRecurrenceSpans(
   return spans;
 }
 
+/** `#to-ai` as its own word hands the task to an AI. */
+function findToAiSpans(body: string, bodyStart: number): TaskTokenSpan[] {
+  return [...body.matchAll(/(?<=^|\s)#to-ai(?=\s|$)/giu)].map((match) => {
+    const start = bodyStart + (match.index ?? 0);
+    const end = start + match[0].length;
+    return { kind: "toAi" as const, start, end, valueStart: start, valueEnd: end, value: match[0] };
+  });
+}
+
 /** Canonical rule text, or null when it does not parse. Never trust raw input. */
 export function normalizeRecurrence(value: string | null | undefined): string | null {
   const rule = value ? parseRecurrence(value) : null;
@@ -317,6 +335,7 @@ function analyzeTaskLine(rawLine: string): TaskLineAnalysis | null {
     ...findTimeSpans(body, bodyStart),
     ...findDurationSpans(body, bodyStart),
     ...findRecurrenceSpans(body, bodyStart),
+    ...findToAiSpans(body, bodyStart),
   ];
 
   const priorityEntries = Object.entries(TOKEN_TO_PRIORITY);
@@ -482,6 +501,10 @@ function parsedTaskFromAnalysis(
   return {
     ...(markerIssue ? { markerIssue } : {}),
     ...(recurrence ? { recurrence } : {}),
+    ...(dateValue("toAi") ? { toAi: true } : {}),
+    ...(markerValues.aiLogs !== undefined ? { aiLogs: markerValues.aiLogs } : {}),
+    ...(markerValues.aiOkAt ? { aiOkAt: markerValues.aiOkAt } : {}),
+    ...(markerValues.spentMinutes ? { spentMinutes: markerValues.spentMinutes } : {}),
     id: markerValues.id ?? null,
     title: visibleTaskTitle(titleBody.replace(/\s+/g, " ").trim()),
     status,
@@ -519,6 +542,7 @@ export function formatTaskLine(task: TaskLineInput): string {
     visibleTaskTitle(task.title) || "(無標題)",
   ];
   if (task.projectName) parts.push("[[" + task.projectName + "]]");
+  if (task.toAi) parts.push("#to-ai");
   const priority = PRIORITY_TO_TOKEN[task.priority];
   if (priority) parts.push(priority);
   const taskDate = task.taskDate ?? task.plannedDate ?? task.dueDate ?? null;
@@ -543,6 +567,7 @@ export function formatTaskLine(task: TaskLineInput): string {
       durationMinutes: task.durationMinutes ?? 30,
       timeZone: task.timeZone ?? deviceTimeZone(),
     } : {}),
+    ...optionalMarkerValues(task),
   };
   parts.push(
     "<!-- " +
@@ -656,6 +681,12 @@ export function withVisibleScheduleTokens(
   return edits.length ? applyEdits(rawLine, edits) : rawLine;
 }
 
+const OPTIONAL_MARKER_KEYS = ["aiLogs", "aiOkAt", "spentMinutes"] as const;
+
+function optionalMarkerValues(task: TaskLineInput): Record<string, unknown> {
+  return Object.fromEntries(OPTIONAL_MARKER_KEYS.flatMap((key) => task[key] == null ? [] : [[key, task[key]]]));
+}
+
 function patchMarker(
   rawLine: string,
   analysis: TaskLineAnalysis,
@@ -671,11 +702,14 @@ function patchMarker(
       durationMinutes: desired.durationMinutes ?? 30,
       timeZone: desired.timeZone ?? deviceTimeZone(),
     } : {}),
+    ...optionalMarkerValues(desired),
   };
   if (analysis.marker) {
     const managedKeys = ["id", "status", "rank", "startTime", "durationMinutes", "timeZone"];
     const nextMarker = { ...analysis.marker.value };
     for (const key of managedKeys) delete nextMarker[key];
+    // `undefined` leaves these alone; `null` clears them.
+    for (const key of OPTIONAL_MARKER_KEYS) if (desired[key] === null) delete nextMarker[key];
     Object.assign(nextMarker, values);
     const replacement = JSON.stringify(nextMarker);
     const currentJson = rawLine.slice(analysis.marker.jsonStart, analysis.marker.jsonEnd);
@@ -692,6 +726,7 @@ function patchMarker(
     && (desired.startTime ?? null) === (current.startTime ?? null)
     && (desired.durationMinutes ?? null) === (current.durationMinutes ?? null)
     && (desired.timeZone ?? deviceTimeZone()) === (current.timeZone ?? deviceTimeZone())
+    && OPTIONAL_MARKER_KEYS.every((key) => desired[key] == null)
   ) {
     return [];
   }
@@ -817,6 +852,12 @@ export function patchTaskLine(
     }
   }
 
+  // `undefined` leaves the tag alone, like the other optional fields.
+  if (desired.toAi !== undefined && desired.toAi !== (current.toAi ?? false)) {
+    if (desired.toAi) edits.push(addTokenEdit(rawLine, analysis, "#to-ai"));
+    else for (const span of analysis.tokenSpans) if (span.kind === "toAi") edits.push(removeSpan(rawLine, span));
+  }
+
   // `undefined` leaves the rule alone; callers clear it with `null`. A rule
   // that does not parse is ignored rather than written into the file.
   const wantedRecurrence = normalizeRecurrence(desired.recurrence);
@@ -845,16 +886,22 @@ export function patchTaskLine(
   edits.push(...patchMarker(rawLine, analysis, current, desired));
 
   if (desired.title !== current.title) {
+    // A tag typed before the title ("#task #to-ai Write …") is not its end.
+    let bodyStart = analysis.bodyStart;
+    for (const span of analysis.tokenSpans) {
+      if (span.kind !== "toAi" || rawLine.slice(bodyStart, span.start).trim()) break;
+      bodyStart = span.end;
+    }
     const firstToken = analysis.tokenSpans
       .map((span) => span.start)
       .concat(
         analysis.marker?.start ?? [],
         analysis.blockIdStart ?? [],
       )
-      .filter((position) => position >= analysis.bodyStart)
+      .filter((position) => position >= bodyStart)
       .sort((left, right) => left - right)[0];
     const titleEnd = firstToken ?? analysis.bodyEnd;
-    const titleStart = analysis.bodyStart + (rawLine.slice(analysis.bodyStart, titleEnd).match(/^\s*/)?.[0].length ?? 0);
+    const titleStart = bodyStart + (rawLine.slice(bodyStart, titleEnd).match(/^\s*/)?.[0].length ?? 0);
     // Keep the gap before the next token: replacing up to the token itself
     // glued a renamed title onto its [[project]] link.
     const textEnd = titleStart + rawLine.slice(titleStart, titleEnd).trimEnd().length;

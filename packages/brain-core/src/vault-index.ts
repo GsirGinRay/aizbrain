@@ -9,6 +9,7 @@ import {
   resolveTodayJournalPath,
   type VaultLocale,
 } from "./vault-paths";
+import { aiFeedback, tasksForAi } from "./ai-split";
 import { AI_WORKLOG_DIR, recentAiHandoffs } from "./ai-worklog";
 
 /**
@@ -24,6 +25,9 @@ import { AI_WORKLOG_DIR, recentAiHandoffs } from "./ai-worklog";
 
 /** Max unscheduled ideas listed in `.ai/INDEX.md` so the file stays a short map. */
 export const VAULT_INDEX_UNSCHEDULED_LIMIT = 8;
+
+/** Max tasks listed as handed to an AI. */
+export const VAULT_INDEX_FOR_AI_LIMIT = 10;
 
 export interface VaultIndexInput {
   /** Local date key (YYYY-MM-DD) used for the "today / overdue" summary. */
@@ -63,6 +67,10 @@ interface IndexCopy {
   knowledgeHeading: string;
   journalHeading: (today: string) => string;
   journalNone: string;
+  forAiHeading: string;
+  forAiHint: string;
+  forAi: string[];
+  forAiMore: (count: number) => string;
   handoffsHeading: string;
   handoffsNone: string;
   handoffsMore: string;
@@ -86,6 +94,10 @@ const INDEX_COPY: Record<VaultLocale, IndexCopy> = {
     knowledgeHeading: "## Important knowledge 常用知識",
     journalHeading: (today) => `## Today's journal 今日日誌（${today}）`,
     journalNone: "_尚無_",
+    forAiHeading: "## Tasks for AI 交給 AI 的任務",
+    forAiHint: "使用者交給 AI 做的任務。使用者說要做哪一件才開始；做完寫工作紀錄，由使用者驗收。",
+    forAi: ["標題", "優先度", "時間", "專案", "退回要改", "路徑"],
+    forAiMore: (count) => `_還有 ${count} 件沒列出，任務行有 \`#to-ai\`。_`,
     handoffsHeading: "## Recent AI handoffs 最近 AI 交接",
     handoffsNone: "_還沒有 AI 工作紀錄。_",
     handoffsMore: `找不到對應任務的紀錄在 \`${AI_WORKLOG_DIR}/\`。`,
@@ -106,6 +118,10 @@ const INDEX_COPY: Record<VaultLocale, IndexCopy> = {
     knowledgeHeading: "## Important knowledge",
     journalHeading: (today) => `## Today's journal (${today})`,
     journalNone: "_None yet_",
+    forAiHeading: "## Tasks for AI",
+    forAiHint: "Tasks the user handed to an AI. Start one when the user asks; write a work log when done, and the user reviews it.",
+    forAi: ["Title", "Priority", "Time", "Project", "Sent back", "Path"],
+    forAiMore: (count) => `_${count} more not listed; their lines carry \`#to-ai\`._`,
     handoffsHeading: "## Recent AI handoffs",
     handoffsNone: "_No AI work logs yet._",
     handoffsMore: `Logs that match no task are in \`${AI_WORKLOG_DIR}/\`.`,
@@ -324,6 +340,8 @@ export function renderVaultIndex(input: VaultIndexInput): string {
   const scheduledHeaders = copy.scheduled;
   const ideaHeaders = copy.idea;
   const handoffs = recentAiHandoffs(input.tasks);
+  const forAi = tasksForAi(input.tasks, today).filter((task) => isIndexablePath(task.sourcePath)).sort(compareIndexTasks);
+  const shownForAi = forAi.slice(0, VAULT_INDEX_FOR_AI_LIMIT);
   const journalPath = resolveTodayJournalPath(
     today,
     input.existingPaths ?? [],
@@ -362,6 +380,23 @@ export function renderVaultIndex(input: VaultIndexInput): string {
       "_No tasks scheduled for today._",
     ),
     "",
+    // Left out until something is handed over, so other vaults see no change.
+    ...(forAi.length === 0 ? [] : [
+      copy.forAiHeading,
+      "",
+      copy.forAiHint,
+      "",
+      toMarkdownTable(copy.forAi, shownForAi.map((task) => [
+        task.title,
+        PRIORITY_CODE[task.priority] ?? "P4",
+        formatVisibleSchedule(task),
+        task.projectName,
+        aiFeedback(task),
+        task.sourcePath,
+      ])),
+      "",
+      ...(forAi.length > shownForAi.length ? [copy.forAiMore(forAi.length - shownForAi.length), ""] : []),
+    ]),
     copy.overdueHeading,
     "",
     renderTaskTable(

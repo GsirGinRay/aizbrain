@@ -29,12 +29,16 @@ export interface AiWorklogEntry {
   tool: string;
   /** The "next step" line, when the AI wrote one. */
   next: string | null;
+  /** The "result" line, when the AI wrote one. */
+  result: string | null;
 }
 
 // The rest of the heading line is kept: some tools write the whole log on one line.
 const HEADING = /^\s*#{2,4}\s*(?:AI 工作紀錄|AI work log)\s+(\d{4}-\d{2}-\d{2})(?:\s+(\d{2}:\d{2}))?\s*[（(]\s*([^）)]{1,40}?)\s*[）)](.*)$/i;
 const NEXT = /^\s*[-*]\s*(?:下一步|Next)\s*[：:]\s*(.+?)\s*$/i;
 const INLINE_NEXT = /(?:^|\s)[-*]\s*(?:下一步|Next)\s*[：:]\s*(.+?)\s*$/i;
+const RESULT = /^\s*[-*]\s*(?:結果在哪|結果|Result)\s*[：:]\s*(.+?)\s*$/i;
+const INLINE_RESULT = /(?:^|\s)[-*]\s*(?:結果在哪|結果|Result)\s*[：:]\s*(.+?)(?=\s[-*]\s|\s*$)/i;
 const ANY_HEADING = /^\s*#{1,6}\s/;
 
 /** Every work log in a task note, in the order written. */
@@ -45,7 +49,7 @@ export function parseAiWorklog(body: string | null | undefined): AiWorklogEntry[
   for (const line of body.split(/\r?\n/)) {
     const heading = HEADING.exec(line);
     if (heading) {
-      current = { date: heading[1]!, time: heading[2] ?? "", tool: heading[3]!, next: INLINE_NEXT.exec(heading[4]!)?.[1] ?? null };
+      current = { date: heading[1]!, time: heading[2] ?? "", tool: heading[3]!, next: INLINE_NEXT.exec(heading[4]!)?.[1] ?? null, result: INLINE_RESULT.exec(heading[4]!)?.[1] ?? null };
       entries.push(current);
       continue;
     }
@@ -57,6 +61,7 @@ export function parseAiWorklog(body: string | null | undefined): AiWorklogEntry[
       const next = NEXT.exec(line);
       if (next) current.next = next[1]!;
     }
+    if (current && current.result === null) current.result = RESULT.exec(line)?.[1] ?? null;
   }
   return entries;
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Hourglass, Moon, SkipForward, Target, X } from "lucide-react";
 import type { BrainTaskSnapshot } from "@second-brain/brain-core";
 import { TaskBadges } from "./task-badges";
@@ -99,37 +99,57 @@ function formatClock(seconds: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function FocusMode({ queue, language, t, onComplete, onOpenTask, onClose }: {
+// A longer gap between two ticks means the computer slept, not that someone worked.
+const SLEEP_GAP_MS = 120_000;
+
+export function FocusMode({ queue, language, t, onComplete, onTimeSpent, onOpenTask, onClose }: {
   queue: readonly BrainTaskSnapshot[];
   language: Language;
   t: Translate;
-  /** Resolves false when the save failed; the task then stays current. */
-  onComplete: (task: BrainTaskSnapshot) => void | Promise<boolean>;
+  /** Resolves false when the save failed; the task then stays current. `minutes` were spent on it. */
+  onComplete: (task: BrainTaskSnapshot, minutes: number) => void | Promise<boolean>;
+  /** Time spent on a task that was left unfinished; only called for a minute or more. */
+  onTimeSpent?: (task: BrainTaskSnapshot, minutes: number) => void;
   onOpenTask: (taskId: string) => void;
   onClose: () => void;
 }) {
   // Ids are snapshotted when focus starts; finished or skipped ones drop out.
   const [order] = useState(() => queue.flatMap((task) => task.id ? [task.id] : []));
   const [passed, setPassed] = useState<string[]>([]);
-  const [startedAt, setStartedAt] = useState(() => Date.now());
-  const [now, setNow] = useState(() => Date.now());
+  const clock = useRef({ last: Date.now(), spent: 0 });
+  const [spentMs, setSpentMs] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const byId = useMemo(() => new Map(queue.flatMap((task) => task.id ? [[task.id, task] as const] : [])), [queue]);
   const remaining = order.filter((id) => !passed.includes(id) && byId.get(id) && byId.get(id)!.status !== "done");
   const current = remaining[0] ? byId.get(remaining[0])! : null;
+  const measure = () => {
+    const now = Date.now();
+    const gap = now - clock.current.last;
+    if (gap > 0 && gap < SLEEP_GAP_MS) clock.current.spent += gap;
+    clock.current.last = now;
+    return clock.current.spent;
+  };
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    const timer = window.setInterval(() => setSpentMs(measure()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+  const leave = () => {
+    const minutes = Math.floor(measure() / 60_000);
+    if (current && minutes > 0) onTimeSpent?.(current, minutes);
+  };
+  const close = () => { leave(); onClose(); };
+  const closeRef = useRef(close);
+  closeRef.current = close;
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") closeRef.current(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, []);
   const advance = (id: string) => {
     setPassed((items) => [...items, id]);
-    setStartedAt(Date.now());
+    clock.current = { last: Date.now(), spent: 0 };
+    setSpentMs(0);
   };
   // A finished task drops out of `remaining` at once (the edit shows before it
   // is written), but it is only passed once the save succeeds, so a failed
@@ -138,18 +158,18 @@ export function FocusMode({ queue, language, t, onComplete, onOpenTask, onClose 
     setSaving(true);
     setSaveFailed(false);
     try {
-      const saved = await onComplete(task);
+      const saved = await onComplete(task, Math.floor(measure() / 60_000));
       if (saved === false) setSaveFailed(true);
       else advance(task.id!);
     } finally {
       setSaving(false);
     }
   };
-  const elapsed = Math.max(0, Math.floor((now - startedAt) / 1000));
+  const elapsed = Math.floor(spentMs / 1000);
   const target = (current?.durationMinutes ?? 0) * 60;
   return (
     <div className="focus-mode" role="dialog" aria-modal="true" aria-label={t("today.focus.title")}>
-      <button type="button" className="focus-close" onClick={onClose} aria-label={t("today.focus.exit")} title={t("today.focus.exit")}><X aria-hidden="true" /></button>
+      <button type="button" className="focus-close" onClick={close} aria-label={t("today.focus.exit")} title={t("today.focus.exit")}><X aria-hidden="true" /></button>
       {current ? (
         <div className="focus-card">
           <span className="eyebrow">{t("today.focus.progress", { done: order.length - remaining.length + 1, total: order.length })}</span>
@@ -167,10 +187,10 @@ export function FocusMode({ queue, language, t, onComplete, onOpenTask, onClose 
             <button type="button" className="primary" disabled={saving} onClick={() => void completeCurrent(current)}>
               <CheckCircle2 aria-hidden="true" />{t("today.focus.done")}
             </button>
-            <button type="button" className="secondary-button" onClick={() => advance(current.id!)}>
+            <button type="button" className="secondary-button" disabled={saving} onClick={() => { leave(); advance(current.id!); }}>
               <SkipForward aria-hidden="true" />{t("today.focus.skip")}
             </button>
-            <button type="button" className="secondary-button" onClick={() => onOpenTask(current.id!)}>{t("today.focus.open")}</button>
+            <button type="button" className="secondary-button" onClick={() => { leave(); onOpenTask(current.id!); }}>{t("today.focus.open")}</button>
           </div>
           {saveFailed && <p className="focus-error" role="alert">{t("today.focus.saveFailed")}</p>}
           {remaining[1] && <p className="focus-next">{t("today.focus.next", { title: byId.get(remaining[1])!.title })}</p>}
@@ -186,9 +206,12 @@ export function FocusMode({ queue, language, t, onComplete, onOpenTask, onClose 
   );
 }
 
-export function WrapUpDialog({ tasks, today, t, onMove, onLowerPriority, onClose }: {
+export function WrapUpDialog({ tasks, today, focusMinutes = 0, language = "zh-TW", t, onMove, onLowerPriority, onClose }: {
   tasks: readonly BrainTaskSnapshot[];
   today: string;
+  /** Minutes spent in focus mode today. */
+  focusMinutes?: number;
+  language?: Language;
   t: Translate;
   onMove: (ids: ReadonlySet<string>, date: string) => void;
   /** Offered once a task would be put off for the third time: it may matter less than it looks. */
@@ -216,6 +239,15 @@ export function WrapUpDialog({ tasks, today, t, onMove, onLowerPriority, onClose
           <article><strong>{summary.doneToday.length}</strong><span>{t("today.wrap.doneToday")}</span></article>
           <article><strong>{summary.doneThisWeek}</strong><span>{t("today.wrap.doneWeek")}</span></article>
         </div>
+        {(focusMinutes > 0 || summary.aiDone > 0 || summary.toReview > 0) && (
+          <p className="wrap-up-split">
+            {[
+              ...(focusMinutes > 0 ? [t("today.wrap.focused", { time: focusMinutes < 60 ? t("routine.minutes", { minutes: focusMinutes }) : formatHours(focusMinutes, language) })] : []),
+              ...(summary.aiDone > 0 ? [t("today.wrap.aiDone", { count: summary.aiDone })] : []),
+              ...(summary.toReview > 0 ? [t("today.wrap.toReview", { count: summary.toReview })] : []),
+            ].join(t("today.wrap.separator"))}
+          </p>
+        )}
         {summary.topProjects.length > 0 && (
           <p className="wrap-up-projects">{t("today.wrap.topProjects", { projects: summary.topProjects.map((item) => `${item.name}（${item.count}）`).join("、") })}</p>
         )}

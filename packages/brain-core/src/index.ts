@@ -109,6 +109,19 @@ export {
   recentAiHandoffs,
 } from "./ai-worklog";
 export type { AiHandoff, AiWorklogEntry } from "./ai-worklog";
+export {
+  acceptAiWork,
+  aiFeedback,
+  aiStage,
+  handToAi,
+  latestAiWorklog,
+  sendBackToAi,
+  takeBackFromAi,
+  tasksForAi,
+  tasksToReview,
+  withAiAcceptance,
+} from "./ai-split";
+export type { AiStage } from "./ai-split";
 export type { ScaffoldFileOptions, TemplatePack, TemplatePackId } from "./scaffold";
 export {
   CANONICAL_AI_DIR,

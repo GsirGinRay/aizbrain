@@ -225,7 +225,21 @@ fn session_start(vault: &Path, session: Option<&str>, state_dir: &Path, now: Sys
     }
 }
 
-/// Today's P1 line and the recent-handoffs table from `.ai/INDEX.md`.
+/// Table rows, header included, of one `.ai/INDEX.md` section.
+fn index_table<'a>(index: &'a str, heading: &str, limit: usize) -> Vec<&'a str> {
+    let mut rows = Vec::new();
+    let mut in_section = false;
+    for line in index.lines() {
+        if line.starts_with("## ") {
+            in_section = line.starts_with(heading);
+        } else if in_section && line.starts_with('|') && rows.len() < limit {
+            rows.push(line);
+        }
+    }
+    rows
+}
+
+/// Today's P1 line, the tasks handed to an AI and the recent handoffs from `.ai/INDEX.md`.
 pub fn session_context(vault: &Path) -> String {
     let chinese = is_chinese_vault(vault);
     let index = fs::read_to_string(vault.join(INDEX)).unwrap_or_default();
@@ -233,17 +247,8 @@ pub fn session_context(vault: &Path) -> String {
         .lines()
         .find(|line| line.starts_with("今日最重要（P1）") || line.starts_with("Most important today (P1)"))
         .map(str::trim);
-    let mut handoffs: Vec<&str> = Vec::new();
-    let mut in_section = false;
-    for line in index.lines() {
-        if line.starts_with("## ") {
-            in_section = line.starts_with("## Recent AI handoffs");
-            continue;
-        }
-        if in_section && line.starts_with('|') && handoffs.len() < 7 {
-            handoffs.push(line);
-        }
-    }
+    let for_ai = index_table(&index, "## Tasks for AI", 12);
+    let handoffs = index_table(&index, "## Recent AI handoffs", 7);
     // Name the folder: other instructions the AI has loaded may point at a
     // different second brain, and this session's tasks live here.
     let root = vault.to_string_lossy().replace('\\', "/");
@@ -260,6 +265,17 @@ pub fn session_context(vault: &Path) -> String {
     if let Some(line) = p1 {
         out.push_str(line);
         out.push('\n');
+    }
+    if for_ai.len() > 2 {
+        out.push_str(if chinese {
+            "使用者交給 AI 的任務（說要做哪一件才開始，「退回要改」是上次驗收後要修正的地方）：\n"
+        } else {
+            "Tasks the user handed to an AI (start one when asked; \"Sent back\" is what to change after the last review):\n"
+        });
+        for line in for_ai {
+            out.push_str(line);
+            out.push('\n');
+        }
     }
     if handoffs.len() > 2 {
         out.push_str(if chinese { "最近 AI 交接：\n" } else { "Recent AI handoffs:\n" });
@@ -854,6 +870,18 @@ mod tests {
         assert!(context.contains("| 2026-10-24 21:10 | Claude Code |"));
         assert!(context.contains("做完要寫回"));
         assert!(state.path().join("s-1.json").is_file());
+    }
+
+    #[test]
+    fn session_start_lists_the_tasks_handed_to_an_ai() {
+        let vault = vault(true);
+        assert!(!session_context(vault.path()).contains("使用者交給 AI 的任務"));
+        let mut index = fs::read_to_string(vault.path().join(INDEX)).unwrap();
+        index.push_str("\n## Tasks for AI 交給 AI 的任務\n\n說明\n\n| 標題 | 退回要改 |\n| --- | --- |\n| 寫貼文 | 縮短 |\n\n## Overdue tasks\n\n| 別的 |\n");
+        fs::write(vault.path().join(INDEX), index).unwrap();
+        let context = session_context(vault.path());
+        assert!(context.contains("| 寫貼文 | 縮短 |"));
+        assert!(!context.contains("| 別的 |"));
     }
 
     #[test]

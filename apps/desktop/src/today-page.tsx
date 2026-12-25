@@ -1,7 +1,15 @@
 import {
+  acceptAiWork,
+  activeVaultLayout,
+  aiStage,
   applyRoutineTemplate,
+  handToAi,
   rankForIndex,
+  sendBackToAi,
   splitTodayTasks,
+  takeBackFromAi,
+  tasksForAi,
+  tasksToReview,
   type BrainProjectSnapshot,
   type BrainTaskSnapshot,
   type RoutineTemplate,
@@ -35,7 +43,9 @@ import {
   todayTraySegmentKey,
   withReassignedRanks,
 } from "./task-reorder";
-import { AVAILABLE_HOURS_KEY, focusQueue, loadAvailableHours, moveTasksToDate } from "./today-planning";
+import { formatMinutesAsTime, localMinutesOfDay } from "./day-schedule";
+import { AVAILABLE_HOURS_KEY, addFocusMinutes, focusQueue, loadAvailableHours, loadFocusMinutes, moveTasksToDate } from "./today-planning";
+import { SplitHint, TODAY_SPLIT_KEY, TodaySplit, loadSplitPreference, type SplitPreference } from "./today-split";
 import { FocusMode, LoadMeter, WaitingPanel, WrapUpDialog } from "./today-tools";
 import { WeeklyReviewDialog } from "./weekly-review-ui";
 
@@ -75,7 +85,7 @@ export function Today({ tasks, projects, showCompleted, onShowCompletedChange, o
     setAvailableHours(hours);
     try { localStorage.setItem(AVAILABLE_HOURS_KEY, String(hours)); } catch { /* applies for this session */ }
   };
-  const loadTasks = groups.today.filter((task) => task.taskDate === today && task.status !== "waiting");
+  const loadTasks = groups.today.filter((task) => task.taskDate === today && task.status !== "waiting" && !aiStage(task));
   const [notice, setNotice] = useState("");
   const [draggedItem, setDraggedItem] = useState<string | null>(null);
   const draggedItems = useRef<string[]>([]);
@@ -86,6 +96,22 @@ export function Today({ tasks, projects, showCompleted, onShowCompletedChange, o
     return onSave(patch.priority === "highest" && task.id ? markMostImportant(changed, task.id, today) : changed);
   };
   const complete = (task: BrainTaskSnapshot) => patchTask(task, { status: task.status === "done" ? "todo" : "done", completedAt: task.status === "done" ? null : today });
+  const [splitPreference, setSplitPreference] = useState<SplitPreference>(() => loadSplitPreference(localStorage));
+  const changeSplit = (value: Exclude<SplitPreference, null>) => {
+    setSplitPreference(value);
+    try { localStorage.setItem(TODAY_SPLIT_KEY, value); } catch { /* applies for this session */ }
+  };
+  const forAi = tasksForAi(tasks, today);
+  const toReview = tasksToReview(tasks);
+  const splitInUse = forAi.length > 0 || toReview.length > 0;
+  const mine = focusQueue(groups.today, groups.overdue);
+  const replaceTask = (task: BrainTaskSnapshot) => onSave(tasks.map((item) => item.id === task.id ? task : item));
+  const addTime = (task: BrainTaskSnapshot, minutes: number) => ({ spentMinutes: (task.spentMinutes ?? 0) + minutes });
+  const finishFocused = async (task: BrainTaskSnapshot, minutes: number) => {
+    const saved = await patchTask(task, { status: "done", completedAt: today, ...(minutes > 0 ? addTime(task, minutes) : {}) });
+    if (saved !== false && minutes > 0) addFocusMinutes(localStorage, today, minutes);
+    return saved !== false;
+  };
   const startToday = () => {
     const result = applyRoutineTemplate(routineTemplate, tasks, today);
     if (result.created.length) onSave(result.tasks);
@@ -130,9 +156,26 @@ export function Today({ tasks, projects, showCompleted, onShowCompletedChange, o
     return () => window.removeEventListener(GLOBAL_SELECTION_DELETE_EVENT, handler as EventListener);
   });
   return <section className="command-center">
-    <header className="command-hero"><div><span className="eyebrow">{t("today.eyebrow", { date: today })}</span><h2>{t("today.heading")}</h2><p>{t("today.description")}</p></div><div className="hero-actions"><CompletedVisibilityButton showCompleted={showCompleted} onChange={onShowCompletedChange} /><button className="secondary-button" onClick={() => setTemplateOpen((open) => !open)} aria-expanded={templateOpen}><Settings2 />{t(templateOpen ? "today.template.collapse" : "today.template.manage")}</button><button className="secondary-button" onClick={() => setReviewOpen(true)}><BarChart3 />{t("review.open")}</button><button className="secondary-button" onClick={() => setWrapUpOpen(true)}><Moon />{t("today.wrap.open")}</button><button className="secondary-button" disabled={focusQueue(groups.today, groups.overdue).length === 0} onClick={() => setFocusOpen(true)}><Target />{t("today.focus.open")}</button><button className="primary start-day-button" onClick={startToday}><Plus />{t("today.start")}</button></div></header>
+    <header className="command-hero"><div><span className="eyebrow">{t("today.eyebrow", { date: today })}</span><h2>{t("today.heading")}</h2><p>{t("today.description")}</p></div><div className="hero-actions"><CompletedVisibilityButton showCompleted={showCompleted} onChange={onShowCompletedChange} /><button className="secondary-button" onClick={() => setTemplateOpen((open) => !open)} aria-expanded={templateOpen}><Settings2 />{t(templateOpen ? "today.template.collapse" : "today.template.manage")}</button><button className="secondary-button" onClick={() => setReviewOpen(true)}><BarChart3 />{t("review.open")}</button><button className="secondary-button" onClick={() => setWrapUpOpen(true)}><Moon />{t("today.wrap.open")}</button><button className="secondary-button" disabled={mine.length === 0} onClick={() => setFocusOpen(true)}><Target />{t("today.focus.open")}</button><button className="primary start-day-button" onClick={startToday}><Plus />{t("today.start")}</button></div></header>
     {notice && <div className="routine-notice" role="status">{notice}<button onClick={() => setNotice("")} aria-label={t("notice.dismiss")}><X /></button></div>}
     <div className="command-summary"><article className="focus-summary"><span>{t("today.summary.important")}</span><strong>{important?.title ?? t("today.summary.importantNone")}</strong><small>{important?.projectName ?? t("today.summary.importantHint")}</small></article><article><span>{t("today.summary.overdue")}</span><strong>{groups.overdue.length}</strong><small>{t("today.summary.overdueHint")}</small></article><article><span>{t("today.summary.today")}</span><strong>{groups.today.length}</strong><small>{t("today.summary.scheduled", { count: scheduled.length })}</small></article><LoadMeter tasks={loadTasks} availableHours={availableHours} language={preferences.language} t={t} onAvailableHoursChange={changeAvailableHours} /></div>
+    {splitInUse || splitPreference === "open" ? (
+      <TodaySplit
+        mine={mine}
+        forAi={forAi}
+        review={toReview}
+        t={t}
+        onOpenTask={onOpenTask}
+        onFocus={() => setFocusOpen(true)}
+        onHand={(task) => { changeSplit("open"); void replaceTask(handToAi(task)); }}
+        onTakeBack={(task) => void replaceTask(takeBackFromAi(task))}
+        onAccept={(task) => void replaceTask(acceptAiWork(task, today))}
+        onSendBack={(task, feedback) => void replaceTask(sendBackToAi(task, feedback, `${today} ${formatMinutesAsTime(localMinutesOfDay(new Date()))}`, activeVaultLayout().locale))}
+        onHide={splitInUse ? undefined : () => changeSplit("hidden")}
+      />
+    ) : splitPreference === null && mine.length > 0 && (
+      <SplitHint t={t} onOpen={() => changeSplit("open")} onDismiss={() => changeSplit("hidden")} />
+    )}
     {groups.today.length === 0 && groups.overdue.length === 0 && (
       <Empty text={t("today.empty")} actionLabel={t("today.emptyAction")} onAction={onQuickAdd} />
     )}
@@ -200,9 +243,9 @@ export function Today({ tasks, projects, showCompleted, onShowCompletedChange, o
       />
     </section>
     <WaitingPanel tasks={tasks} today={today} t={t} onOpenTask={onOpenTask} onReceived={(task) => patchTask(task, { status: "done", completedAt: today })} />
-    {focusOpen && <FocusMode queue={focusQueue(groups.today, groups.overdue)} language={preferences.language} t={t} onComplete={complete} onOpenTask={(taskId) => { setFocusOpen(false); onOpenTask(taskId); }} onClose={() => setFocusOpen(false)} />}
+    {focusOpen && <FocusMode queue={mine} language={preferences.language} t={t} onComplete={finishFocused} onTimeSpent={(task, minutes) => { addFocusMinutes(localStorage, today, minutes); void patchTask(task, addTime(task, minutes)); }} onOpenTask={(taskId) => { setFocusOpen(false); onOpenTask(taskId); }} onClose={() => setFocusOpen(false)} />}
     {reviewOpen && <WeeklyReviewDialog tasks={tasks} today={today} language={preferences.language} t={t} onClose={() => setReviewOpen(false)} />}
-    {wrapUpOpen && <WrapUpDialog tasks={tasks} today={today} t={t} onMove={(ids, date) => { onSave(moveTasksToDate(tasks, ids, date, { markPostponed: true })); setNotice(t("today.wrap.moved", { count: ids.size })); }} onLowerPriority={(task) => onSave(applyTaskPriority(tasks, task.id!, LOWER_PRIORITY[task.priority], today))} onClose={() => setWrapUpOpen(false)} />}
+    {wrapUpOpen && <WrapUpDialog tasks={tasks} today={today} focusMinutes={loadFocusMinutes(localStorage, today)} language={preferences.language} t={t} onMove={(ids, date) => { onSave(moveTasksToDate(tasks, ids, date, { markPostponed: true })); setNotice(t("today.wrap.moved", { count: ids.size })); }} onLowerPriority={(task) => onSave(applyTaskPriority(tasks, task.id!, LOWER_PRIORITY[task.priority], today))} onClose={() => setWrapUpOpen(false)} />}
     <button className="today-quick-add-fab" type="button" onClick={onQuickAdd} aria-label={t("app.quickAdd")} title={t("app.quickAdd")}><Plus aria-hidden="true" /></button>
     {showCompleted && completed.length > 0 && <details className="completed-section"><summary>{t("today.summary.completed", { count: completed.length })}</summary><div className="focus-task-list">{completed.map((task) => <InlineTaskCard key={task.id ?? task.title} task={task} today={today} projects={projects} onOpen={onOpenTask} onPatch={patchTask} onComplete={complete} onDelete={onDelete} onPickProject={pickProject} onCreateProject={onCreateProject} />)}</div></details>}
   </section>;

@@ -18,6 +18,7 @@ import {
   patchTaskLineMinimal,
   rankForIndex,
   recentAiHandoffs,
+  tasksForAi,
   resolveInboxWritePath,
   templatePacks,
   type BrainTaskSnapshot,
@@ -135,6 +136,8 @@ export interface TodayView {
   mostImportant: BrainTaskSnapshot | null;
   todayTasks: BrainTaskSnapshot[];
   overdue: BrainTaskSnapshot[];
+  /** Handed to an AI and not reported back on yet. */
+  forAi: BrainTaskSnapshot[];
   handoffs: ReturnType<typeof recentAiHandoffs>;
 }
 
@@ -147,6 +150,7 @@ export function todayView(state: VaultState): TodayView {
     mostImportant: p1.find((task) => task.status !== "done") ?? p1[0] ?? null,
     todayTasks: open.filter((task) => task.taskDate === state.today).sort(byTime),
     overdue: open.filter((task) => task.taskDate && task.taskDate < state.today).sort(byTime),
+    forAi: tasksForAi(state.tasks, state.today).sort(byTime),
     handoffs: recentAiHandoffs(state.tasks),
   };
 }

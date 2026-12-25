@@ -178,6 +178,18 @@ describe("get_today, search_tasks, list_projects", () => {
     writeFile(root, "Templates/t.md", "- [ ] #task In a template\n");
   }
 
+  it("get_today lists what the user handed to an AI, and an AI's tick leaves it for review", async () => {
+    const { root, client } = await server();
+    writeFile(root, "Inbox/Inbox.md", `- [ ] #task Write post #to-ai ⏳ ${today} <!-- second-brain-task:{"id":"t-1","status":"todo","rank":"a","aiLogs":0} -->\n\n  ### Sent back 2026-10-25 11:00\n\n  Shorter\n`);
+    const { data } = await client.call("get_today");
+    assert.deepEqual(data.for_ai.map((task: any) => [task.title, task.sent_back]), [["Write post", "Shorter"]]);
+    await client.call("complete_task", { id: "t-1" });
+    const text = fs.readFileSync(path.join(root, "Inbox/Inbox.md"), "utf8");
+    assert.match(text, /- \[x\] #task Write post #to-ai/);
+    assert.doesNotMatch(text, /aiOkAt/);
+    assert.deepEqual((await client.call("get_today")).data.for_ai, []);
+  });
+
   it("get_today matches the vault and writes nothing", async () => {
     const { root, client } = await server();
     fill(root);

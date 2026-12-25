@@ -51,6 +51,15 @@ describe("hook: ported from ai_hook.rs", () => {
     assert.equal(runHook("stop", "not json", state, Date.now()).exitCode, 0);
   });
 
+  it("session start lists the tasks handed to an AI", () => {
+    const root = vault(true);
+    const start = () => JSON.parse(runHook("session-start", input(root), tempDir(), Date.now()).stdout).hookSpecificOutput.additionalContext as string;
+    assert.ok(!start().includes("使用者交給 AI 的任務"));
+    fs.appendFileSync(path.join(root, INDEX), "\n## Tasks for AI 交給 AI 的任務\n\n說明\n\n| 標題 | 退回要改 |\n| --- | --- |\n| 寫貼文 | 縮短 |\n\n## Overdue tasks\n\n| 別的 |\n");
+    assert.ok(start().includes("| 寫貼文 | 縮短 |"));
+    assert.ok(!start().includes("| 別的 |"));
+  });
+
   it("session start hands the AI today's P1 and recent handoffs", () => {
     const root = vault(true);
     const state = tempDir();

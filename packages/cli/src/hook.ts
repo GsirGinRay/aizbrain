@@ -173,20 +173,22 @@ function sessionStart(vault: string, session: string | null, stateDirectory: str
   };
 }
 
-/** Today's P1 line and the recent-handoffs table from `.ai/INDEX.md`. */
+/** Today's P1 line, the tasks handed to an AI and the recent handoffs from `.ai/INDEX.md`. */
 export function sessionContext(vault: string): string {
   const chinese = isChineseVault(vault);
   const lines = (readText(path.join(vault, ...VAULT_INDEX_PATH.split("/"))) ?? "").split(/\r?\n/);
   const p1 = lines.find((line) => line.startsWith("今日最重要（P1）") || line.startsWith("Most important today (P1)"))?.trim();
-  const handoffs: string[] = [];
-  let inSection = false;
-  for (const line of lines) {
-    if (line.startsWith("## ")) {
-      inSection = line.startsWith("## Recent AI handoffs");
-      continue;
+  const table = (heading: string, limit: number): string[] => {
+    const rows: string[] = [];
+    let inSection = false;
+    for (const line of lines) {
+      if (line.startsWith("## ")) inSection = line.startsWith(heading);
+      else if (inSection && line.startsWith("|") && rows.length < limit) rows.push(line);
     }
-    if (inSection && line.startsWith("|") && handoffs.length < 7) handoffs.push(line);
-  }
+    return rows;
+  };
+  const forAi = table("## Tasks for AI", 12);
+  const handoffs = table("## Recent AI handoffs", 7);
   // Name the folder: other instructions the AI has loaded may point at a
   // different second brain, and this session's tasks live here.
   const root = vault.replace(/\\/g, "/");
@@ -194,6 +196,12 @@ export function sessionContext(vault: string): string {
     ? `這次工作的第二大腦（aizbrain vault）就是目前的資料夾 ${root}，任務與筆記都在這裡。先讀 .ai/INSTRUCTIONS.md，再讀 .ai/INDEX.md。\n`
     : `The second brain (aizbrain vault) for this session is the current folder ${root}; its tasks and notes are here. Read .ai/INSTRUCTIONS.md first, then .ai/INDEX.md.\n`;
   if (p1) out += `${p1}\n`;
+  if (forAi.length > 2) {
+    out += chinese
+      ? "使用者交給 AI 的任務（說要做哪一件才開始，「退回要改」是上次驗收後要修正的地方）：\n"
+      : "Tasks the user handed to an AI (start one when asked; \"Sent back\" is what to change after the last review):\n";
+    for (const line of forAi) out += `${line}\n`;
+  }
   if (handoffs.length > 2) {
     out += chinese ? "最近 AI 交接：\n" : "Recent AI handoffs:\n";
     for (const line of handoffs) out += `${line}\n`;

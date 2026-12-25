@@ -6,6 +6,7 @@ import {
   applyUndo,
   canRedo,
   canUndo,
+  clearAddedFields,
   emptyUndoState,
   recordUndo,
   UNDO_LIMIT,
@@ -98,4 +99,13 @@ test("history is bounded so a long session cannot grow without limit", () => {
     steps += 1;
   }
   assert.equal(steps, UNDO_LIMIT);
+});
+
+test("restoring a task clears fields it did not have yet", () => {
+  const before = task("a");
+  const now = task("a", { toAi: true, aiLogs: 1, spentMinutes: 20 });
+  assert.deepEqual(clearAddedFields([before], [now]), [{ ...before, toAi: false, aiLogs: null, spentMinutes: null }]);
+  assert.deepEqual(clearAddedFields([before], [before]), [before]);
+  const ticked = task("a", { toAi: true, status: "done" });
+  assert.equal(clearAddedFields([ticked], [{ ...ticked, aiOkAt: "2026-12-25" }])[0]!.aiOkAt, null);
 });

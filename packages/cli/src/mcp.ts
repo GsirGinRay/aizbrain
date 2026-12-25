@@ -3,6 +3,7 @@
  * package has no dependencies. stdout carries only protocol messages.
  */
 import { createInterface } from "node:readline";
+import { aiFeedback } from "@second-brain/brain-core";
 import { findVaultRoot } from "./hook";
 import { addTask, addWorkLog, completeTask, taskView, todayView, type AddTaskInput, type AddWorkLogInput, type CompleteTaskInput } from "./tasks";
 import { VaultError, validateVaultRoot } from "./vault-fs";
@@ -21,7 +22,7 @@ const SHA_PROPERTY = { type: "string", description: "Optional. The sha256 you go
 const TOOLS = [
   {
     name: "get_today",
-    description: "Today's most important task (P1), today's tasks, overdue tasks and recent AI handoffs. Call this first.",
+    description: "Today's most important task (P1), today's tasks, overdue tasks, tasks the user handed to an AI (for_ai) and recent AI handoffs. Call this first.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
   },
@@ -134,6 +135,7 @@ function getToday(root: string) {
     most_important: view.mostImportant ? taskView(state, view.mostImportant) : null,
     today_tasks: view.todayTasks.map((task) => taskView(state, task)),
     overdue: view.overdue.map((task) => taskView(state, task)),
+    for_ai: view.forAi.map((task) => ({ ...taskView(state, task), sent_back: aiFeedback(task) })),
     recent_handoffs: view.handoffs.map((item) => ({
       time: `${item.date} ${item.time}`,
       tool: item.tool,

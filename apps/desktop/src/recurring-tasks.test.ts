@@ -97,3 +97,10 @@ test("completing the copy while the original was reopened still repeats", () => 
   assert.equal(result.length, 3);
   assert.equal(result[2]!.taskDate, "2026-11-02");
 });
+
+test("the next occurrence of an AI task goes back to the AI, not to review", () => {
+  const body = "### AI work log 2026-10-19 10:00 (Codex)\n- Next: x";
+  const before = task({ toAi: true, aiLogs: 0, body });
+  const next = withRecurringFollowUps([before], [{ ...before, status: "done", aiOkAt: "2026-10-19", spentMinutes: 30 }], "2026-10-19", { createId: () => "next" })[1]!;
+  assert.deepEqual([next.toAi, next.aiLogs, next.aiOkAt, next.spentMinutes], [true, 1, undefined, undefined]);
+});

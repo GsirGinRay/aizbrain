@@ -66,6 +66,12 @@ export const BrainTaskSnapshotSchema = z.object({
     const rule = parseRecurrence(value);
     return rule ? formatRecurrence(rule) : null;
   }),
+  /** Handed to an AI: `#to-ai` on the line. See ai-split.ts for the next two. */
+  toAi: z.boolean().optional(),
+  aiLogs: z.number().int().min(0).nullable().optional(),
+  aiOkAt: DateSchema.optional(),
+  /** Minutes spent in focus mode, added up. */
+  spentMinutes: z.number().int().min(0).nullable().optional(),
   // Local Markdown content. Cloud clients omit this field until the API supports it.
   body: z.string().max(2_000_000).optional(),
   schemaVersion: SchemaVersionSchema,

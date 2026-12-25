@@ -1,4 +1,4 @@
-import { nextOccurrence, parseRecurrence, type BrainProjectSnapshot, type BrainTaskSnapshot } from "@second-brain/brain-core";
+import { handToAi, nextOccurrence, parseRecurrence, type BrainProjectSnapshot, type BrainTaskSnapshot } from "@second-brain/brain-core";
 
 const MAX_CATCH_UP_STEPS = 1000;
 const BLOCK_ID = /\s+\^[A-Za-z0-9][\w-]*(?=\s|$)/g;
@@ -65,8 +65,10 @@ export function withRecurringFollowUps(
       && (item.sourcePath ?? null) === (task.sourcePath ?? null)
       && (item.taskDate ?? "") > (task.taskDate ?? ""));
     if (exists) continue;
+    const { aiOkAt: _accepted, spentMinutes: _spent, ...repeated } = task;
+    // The note, old work logs included, is copied; they are not this one's answer.
     result.push({
-      ...task,
+      ...(task.toAi ? handToAi(repeated) : repeated),
       id: createId(),
       title,
       status: "todo",

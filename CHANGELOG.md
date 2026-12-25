@@ -4,6 +4,9 @@ Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain
 
 ## Unreleased
 
+- Today has a work split: Mine, For AI and To review. Hand a task over with a button, by dragging, or by typing `#to-ai`; when the AI writes its work log or ticks the task, it waits in To review until you accept it or send it back with a note. The AI sees that note next time.
+- Tasks for AI are listed in `.ai/INDEX.md`, by the session-start hooks, and in `get_today` from the MCP server.
+- Focus mode saves the time you spent on each task in the Markdown file. Wrap up shows your focus time, what the AI finished and what is left to review.
 - Today, the current time and reminders follow your computer's time zone. They were fixed to Taipei time, so elsewhere the day changed and reminders fired at the wrong hour. Task times stay as written.
 - The line for the current time moves while the app is open, and the app turns to the new day at midnight.
 

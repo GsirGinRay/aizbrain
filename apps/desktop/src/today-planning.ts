@@ -1,4 +1,4 @@
-import type { BrainTaskSnapshot } from "@second-brain/brain-core";
+import { aiStage, latestAiWorklog, type BrainTaskSnapshot } from "@second-brain/brain-core";
 import { completionDate } from "./task-actions";
 
 export const AVAILABLE_HOURS_KEY = "second-brain.availableHours";
@@ -6,6 +6,26 @@ export const AVAILABLE_HOUR_OPTIONS = [4, 5, 6, 7, 8, 9, 10, 12] as const;
 const DEFAULT_AVAILABLE_HOURS = 8;
 // Tasks without an estimate still take time; count them as a short block.
 const UNESTIMATED_TASK_MINUTES = 30;
+
+const FOCUS_MINUTES_KEY = "second-brain.focusMinutes";
+
+/** Minutes spent in focus mode today. Per task the total is kept in Markdown. */
+export function loadFocusMinutes(storage: Pick<Storage, "getItem">, today: string): number {
+  try {
+    const saved = JSON.parse(storage.getItem(FOCUS_MINUTES_KEY) ?? "null") as { date?: unknown; minutes?: unknown } | null;
+    return saved?.date === today && typeof saved.minutes === "number" && saved.minutes > 0 ? saved.minutes : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function addFocusMinutes(storage: Pick<Storage, "getItem" | "setItem">, today: string, minutes: number): void {
+  try {
+    storage.setItem(FOCUS_MINUTES_KEY, JSON.stringify({ date: today, minutes: loadFocusMinutes(storage, today) + minutes }));
+  } catch {
+    // Only the wrap-up line loses this; the task keeps its own total.
+  }
+}
 
 export interface DayLoad {
   plannedMinutes: number;
@@ -42,7 +62,7 @@ export function formatHours(minutes: number, language: "zh-TW" | "en"): string {
  * time, then the rest in their existing order. Overdue tasks come last.
  */
 export function focusQueue(todayTasks: readonly BrainTaskSnapshot[], overdue: readonly BrainTaskSnapshot[]): BrainTaskSnapshot[] {
-  const open = (items: readonly BrainTaskSnapshot[]) => items.filter((task) => task.status !== "done" && task.status !== "waiting" && task.id);
+  const open = (items: readonly BrainTaskSnapshot[]) => items.filter((task) => task.status !== "done" && task.status !== "waiting" && task.id && !aiStage(task));
   const ordered = [...open(todayTasks)].sort((left, right) =>
     Number(right.priority === "highest") - Number(left.priority === "highest")
     || (left.startTime ?? "99:99").localeCompare(right.startTime ?? "99:99"));
@@ -83,6 +103,9 @@ export interface WrapUpSummary {
   topProjects: { name: string; count: number }[];
   /** Open tasks dated today or earlier: candidates to move to tomorrow. */
   unfinished: BrainTaskSnapshot[];
+  /** Handed-over tasks the AI reported back on today, or that were accepted today. */
+  aiDone: number;
+  toReview: number;
 }
 
 export function wrapUpSummary(tasks: readonly BrainTaskSnapshot[], today: string): WrapUpSummary {
@@ -98,7 +121,9 @@ export function wrapUpSummary(tasks: readonly BrainTaskSnapshot[], today: string
     topProjects: [...byProject].map(([name, count]) => ({ name, count }))
       .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name))
       .slice(0, 3),
-    unfinished: tasks.filter((task) => task.status !== "done" && task.status !== "waiting" && task.id && task.taskDate && task.taskDate <= today),
+    unfinished: tasks.filter((task) => task.status !== "done" && task.status !== "waiting" && task.id && task.taskDate && task.taskDate <= today && !aiStage(task)),
+    aiDone: tasks.filter((task) => task.toAi && aiStage(task) !== "ai" && (task.aiOkAt === today || latestAiWorklog(task)?.date === today)).length,
+    toReview: tasks.filter((task) => aiStage(task) === "review").length,
   };
 }
 
