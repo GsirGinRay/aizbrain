@@ -31,6 +31,7 @@ export const RELEASE_HIGHLIGHT_KEYS: Readonly<Record<string, readonly string[]>>
   "0.9.4": ["whatsNew.0.9.4.fixes"],
   "0.9.5": ["whatsNew.0.9.5.english"],
   "0.10.0": ["whatsNew.0.10.0.handoff", "whatsNew.0.10.0.tools", "whatsNew.0.10.0.phone"],
+  "0.11.0": ["whatsNew.0.11.0.split", "whatsNew.0.11.0.focus", "whatsNew.0.11.0.clock"],
 };
 
 function compareVersions(left: string, right: string): number {

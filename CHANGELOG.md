@@ -2,7 +2,7 @@
 
 Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain/releases).
 
-## Unreleased
+## 0.11.0 (2026-12-25)
 
 - Today has a work split: Mine, For AI and To review. Hand a task over with a button, by dragging, or by typing `#to-ai`; when the AI writes its work log or ticks the task, it waits in To review until you accept it or send it back with a note. The AI sees that note next time.
 - Tasks for AI are listed in `.ai/INDEX.md`, by the session-start hooks, and in `get_today` from the MCP server.

@@ -1,6 +1,6 @@
 # 規格：今日分工台
 
-狀態：第 1、2 步已完成，還沒發布；第 3 步看試用回饋再做。對應 [feature-roadmap.md](feature-roadmap.md)。
+狀態：第 1、2 步在 0.11.0 發布；第 3 步看試用回饋再做。對應 [feature-roadmap.md](feature-roadmap.md)。
 
 ## 要解決的事
 
