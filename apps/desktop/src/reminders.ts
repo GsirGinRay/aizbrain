@@ -1,10 +1,11 @@
 import type { BrainTaskSnapshot } from "@second-brain/brain-core";
+import { localDateKey } from "@second-brain/brain-ui";
 
 export interface ReminderSettings {
   enabled: boolean;
   /** Minutes before a timed task's start; 0 notifies at the start time. */
   leadMinutes: number;
-  /** Daily summary time (HH:MM, Taipei), or null for no summary. */
+  /** Daily summary time (HH:MM, local time), or null for no summary. */
   digestTime: string | null;
 }
 
@@ -24,7 +25,6 @@ export const DEFAULT_REMINDER_SETTINGS: ReminderSettings = { enabled: true, lead
 const LATE_GRACE_MS = 30 * 60_000;
 const DIGEST_WINDOW_MS = 3 * 3_600_000;
 const MAX_FIRED_KEYS = 500;
-const TAIPEI_OFFSET = "+08:00";
 const TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 
 type Language = "zh-TW" | "en";
@@ -78,17 +78,17 @@ export function saveFiredReminders(storage: Storage, keys: readonly string[]): v
   }
 }
 
-function taipeiInstant(date: string, time: string): number {
-  return Date.parse(`${date}T${time}:00${TAIPEI_OFFSET}`);
-}
-
-function taipeiToday(now: Date): string {
-  return new Date(now.getTime() + 8 * 3_600_000).toISOString().slice(0, 10);
+/**
+ * A task's time is the wall-clock time the user sees. Its stored zone is not
+ * used: versions up to 0.10.0 wrote Asia/Taipei on every computer.
+ */
+function localInstant(date: string, time: string): number {
+  return Date.parse(`${date}T${time}:00`);
 }
 
 function taskReminder(task: BrainTaskSnapshot, now: number, lead: number, language: Language): DueReminder | null {
   if (task.status === "done" || !task.id || !task.taskDate || !task.startTime) return null;
-  const start = taipeiInstant(task.taskDate, task.startTime);
+  const start = localInstant(task.taskDate, task.startTime);
   if (Number.isNaN(start)) return null;
   const fireAt = start - lead * 60_000;
   // Late is fine until the task starts (e.g. the PC just woke up), then for a
@@ -108,8 +108,8 @@ function taskReminder(task: BrainTaskSnapshot, now: number, lead: number, langua
 }
 
 function digestReminder(tasks: readonly BrainTaskSnapshot[], now: Date, digestTime: string, language: Language): DueReminder | null {
-  const today = taipeiToday(now);
-  const fireAt = taipeiInstant(today, digestTime);
+  const today = localDateKey(now);
+  const fireAt = localInstant(today, digestTime);
   // A summary of "today" is only useful in the morning hours after its time.
   if (now.getTime() < fireAt || now.getTime() > fireAt + DIGEST_WINDOW_MS) return null;
   const open = tasks.filter((task) => task.status !== "done" && task.taskDate);

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   BrainTaskSnapshotSchema,
+  deviceTimeZone,
   formatTaskLine,
   getTodayTasks,
   migrateSyncSnapshot,
@@ -39,7 +40,7 @@ test("taskDate round-trips as the Obsidian Tasks ⏳ token", () => {
     ...task,
     startTime: null,
     durationMinutes: null,
-    timeZone: "Asia/Taipei",
+    timeZone: deviceTimeZone(),
     lineIndex: 2,
     rawLine: line,
   });

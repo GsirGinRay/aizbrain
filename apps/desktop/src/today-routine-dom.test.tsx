@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client";
 import { Window } from "happy-dom";
 import { createDefaultRoutineTemplate } from "@second-brain/brain-core";
 import type { BrainProjectSnapshot, BrainTaskSnapshot, RoutineTemplate } from "@second-brain/brain-core";
-import { taipeiDateKey } from "@second-brain/brain-ui";
+import { localDateKey } from "@second-brain/brain-ui";
 
 register("./asset-loader.mjs", import.meta.url);
 
@@ -115,8 +115,8 @@ test("starting the day leaves a task the user already starred as the only P1", (
     id: "starred-task",
     title: "手動選定的最重要",
     status: "todo",
-    // Today reads the day from the Taipei clock, so the fixture has to agree with it.
-    taskDate: taipeiDateKey(new Date()),
+    // Today reads the day from the local clock, so the fixture has to agree with it.
+    taskDate: localDateKey(new Date()),
     priority: "highest",
     projectId: null,
     projectName: null,
@@ -163,14 +163,14 @@ test("today shows a 24-hour schedule and creates a task at the clicked hour", ()
     assert.ok(rendered.saved.length >= 1, "creating from the hour slot saves a task");
     const created = rendered.saved.at(-1)!.find((item) => item.title === "寫週報");
     assert.equal(created?.startTime, "09:00");
-    assert.equal(created?.taskDate, taipeiDateKey(new Date()));
+    assert.equal(created?.taskDate, localDateKey(new Date()));
   } finally {
     rendered.container.remove();
   }
 });
 
 test("dragging an unscheduled today task onto an hour slot sets the start time", () => {
-  const today = taipeiDateKey(new Date());
+  const today = localDateKey(new Date());
   const open: BrainTaskSnapshot = {
     schemaVersion: 6,
     id: "open-today",
@@ -216,7 +216,7 @@ test("dragging an unscheduled today task onto an hour slot sets the start time",
 });
 
 test("the task title no longer starts a drag that can accidentally open details", () => {
-  const today = taipeiDateKey(new Date());
+  const today = localDateKey(new Date());
   const open: BrainTaskSnapshot = {
     schemaVersion: 6,
     id: "title-drag-task",
@@ -260,7 +260,7 @@ test("the task title no longer starts a drag that can accidentally open details"
 });
 
 test("deleting a today task arms in place and deletes on the second click", () => {
-  const today = taipeiDateKey(new Date());
+  const today = localDateKey(new Date());
   const open: BrainTaskSnapshot = {
     schemaVersion: 6,
     id: "delete-me",
@@ -296,7 +296,7 @@ test("deleting a today task arms in place and deletes on the second click", () =
 });
 
 test("Shift marquee-selected today tasks drag from any selected handle and save as one batch", () => {
-  const today = taipeiDateKey(new Date());
+  const today = localDateKey(new Date());
   const openTasks: BrainTaskSnapshot[] = [
     {
       schemaVersion: 6,
@@ -444,7 +444,7 @@ test("Shift marquee-selected today tasks drag from any selected handle and save 
 });
 
 test("starring a today task promotes it through toggleMostImportant via onSave", () => {
-  const today = taipeiDateKey(new Date());
+  const today = localDateKey(new Date());
   const open: BrainTaskSnapshot = {
     schemaVersion: 6,
     id: "star-me",
@@ -470,6 +470,32 @@ test("starring a today task promotes it through toggleMostImportant via onSave",
     assert.equal(rendered.saved.length, 1, "starring saves once");
     const updated = rendered.saved[0]!.find((item) => item.id === "star-me");
     assert.equal(updated?.priority, "highest", "the starred task becomes today's most important");
+  } finally {
+    rendered.container.remove();
+  }
+});
+
+test("the current-time line moves and the page turns to the next day at midnight", (context) => {
+  const start = new Date(2026, 9, 20, 23, 50);
+  context.mock.timers.enable({ apis: ["setInterval", "Date"], now: start.getTime() });
+  const base: BrainTaskSnapshot = {
+    schemaVersion: 6, id: "late", title: "Late call", status: "todo", taskDate: "2026-10-20", startTime: "22:00",
+    durationMinutes: 30, priority: "normal", projectId: null, projectName: null, rank: "a", sourcePath: "tasks.md",
+    sourceHeading: null, completedAt: null,
+  };
+  const rendered = renderToday([base, { ...base, id: "next", title: "Next day", taskDate: "2026-10-21", startTime: "09:00" }], createDefaultRoutineTemplate("t"));
+  try {
+    flushSync(() => context.mock.timers.tick(0));
+    const line = () => Number.parseFloat(rendered.container.querySelector<HTMLElement>(".now-indicator")!.style.top);
+    const grid = rendered.container.querySelector<HTMLElement>(".now-indicator")!.closest<HTMLElement>("[class*=grid]");
+    const before = line();
+    flushSync(() => context.mock.timers.tick(5 * 60_000));
+    assert.ok(line() > before, "the line follows the clock");
+    assert.ok(grid, "the line sits in the schedule grid");
+    assert.doesNotMatch(rendered.container.textContent ?? "", /Next day/);
+    flushSync(() => context.mock.timers.tick(6 * 60_000));
+    assert.match(rendered.container.textContent ?? "", /Next day/);
+    assert.ok(line() < before, "the line starts again from midnight");
   } finally {
     rendered.container.remove();
   }

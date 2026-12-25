@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { BrainProjectSnapshot, BrainTaskSnapshot } from "@second-brain/brain-core";
+import { deviceTimeZone, type BrainProjectSnapshot, type BrainTaskSnapshot } from "@second-brain/brain-core";
 import {
   applyInboxItems,
   buildTodaySnapshot,
@@ -215,7 +215,7 @@ test("phone edits replace only the fields they carry", () => {
   assert.deepEqual(edit({ title: " 新標題 " }, full), { ...full, title: "新標題" });
   assert.deepEqual(
     edit({ date: "2026-10-25", time: "14:30", durationMinutes: 60, projectId: "p1", notes: "改寫" }, full),
-    { ...full, taskDate: "2026-10-25", startTime: "14:30", durationMinutes: 60, projectId: "p1", projectName: "家務", body: "改寫", timeZone: "Asia/Taipei" },
+    { ...full, taskDate: "2026-10-25", startTime: "14:30", durationMinutes: 60, projectId: "p1", projectName: "家務", body: "改寫", timeZone: deviceTimeZone() },
   );
   assert.equal(edit({ appendNotes: "補充" }, full).body, "原本筆記\n\n補充");
   assert.equal(edit({ notes: "" }, full).body, "");

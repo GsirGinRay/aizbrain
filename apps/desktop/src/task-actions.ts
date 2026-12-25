@@ -1,4 +1,4 @@
-import type { BrainTaskSnapshot } from "@second-brain/brain-core";
+import { deviceTimeZone, type BrainTaskSnapshot } from "@second-brain/brain-core";
 import { formatMinutesAsTime, MINUTES_PER_DAY, parseTimeToMinutes } from "./day-schedule";
 
 const PRIORITY_DISPLAY: Record<BrainTaskSnapshot["priority"], { code: string; label: string }> = {
@@ -64,7 +64,7 @@ export function scheduleTask(
     startTime,
     // Unscheduling keeps the estimate so the task can be planned again.
     durationMinutes: startTime ? (task.durationMinutes ?? 30) : (task.durationMinutes ?? null),
-    timeZone: startTime ? "Asia/Taipei" : task.timeZone,
+    timeZone: startTime ? deviceTimeZone() : task.timeZone,
   };
 }
 

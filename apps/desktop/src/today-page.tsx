@@ -17,8 +17,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CompletedVisibilityButton, Empty, InlineTaskCard, newTask, taipeiDateKey, useUiPreferences } from "./app-shared";
+import { useEffect, useRef, useState } from "react";
+import { CompletedVisibilityButton, Empty, InlineTaskCard, newTask, localDateKey, useClock, useUiPreferences } from "./app-shared";
 import { DaySchedule } from "./day-schedule-view";
 import { GLOBAL_SELECTION_DELETE_EVENT, getGlobalSelectedIds } from "./global-shift-marquee";
 import {
@@ -55,7 +55,7 @@ export function Today({ tasks, projects, showCompleted, onShowCompletedChange, o
   routineTemplate: RoutineTemplate; onRoutineTemplateChange: (template: RoutineTemplate) => void;
 }) {
   const { t, preferences } = useUiPreferences();
-  const today = taipeiDateKey();
+  const today = localDateKey();
   const groups = splitTodayTasks(tasks, projects, today);
   const completed = completedForDate(tasks, today);
   const scheduled = [
@@ -80,7 +80,7 @@ export function Today({ tasks, projects, showCompleted, onShowCompletedChange, o
   const [draggedItem, setDraggedItem] = useState<string | null>(null);
   const draggedItems = useRef<string[]>([]);
   const [dragHandleId, setDragHandleId] = useState<string | null>(null);
-  const clock = useMemo(() => new Date(), [today]);
+  const clock = useClock();
   const patchTask = (task: BrainTaskSnapshot, patch: Partial<BrainTaskSnapshot>) => {
     const changed = tasks.map((item) => item.id === task.id ? { ...item, ...patch } : item);
     return onSave(patch.priority === "highest" && task.id ? markMostImportant(changed, task.id, today) : changed);

@@ -13,6 +13,7 @@ export { SNAPSHOT_SCHEMA_VERSION } from "./types";
 export { describeRecurrence, formatRecurrence, nextOccurrence, parseRecurrence } from "./recurrence";
 export type { RecurrenceRule } from "./recurrence";
 export { isValidDateKey } from "./dates";
+export { deviceTimeZone } from "./time-zone";
 export { parseNaturalDate, parseTaskText } from "./natural-date";
 export type { NaturalDateMatch, NaturalDateOptions, NaturalDateSpan } from "./natural-date";
 export type {

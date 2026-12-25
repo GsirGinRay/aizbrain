@@ -28,8 +28,8 @@ const task = (patch: Partial<BrainTaskSnapshot> = {}): BrainTaskSnapshot => ({
   ...patch,
 });
 
-// Taipei wall-clock time on 2026-10-20.
-const at = (time: string) => new Date(`2026-10-20T${time}:00+08:00`);
+// Local wall-clock time on 2026-10-20.
+const at = (time: string) => new Date(`2026-10-20T${time}:00`);
 const noDigest = { ...DEFAULT_REMINDER_SETTINGS, digestTime: null };
 
 test("a timed task reminds once, lead minutes before it starts", () => {

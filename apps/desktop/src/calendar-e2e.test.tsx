@@ -15,7 +15,7 @@ register("./asset-loader.mjs", import.meta.url);
 
 process.on("unhandledRejection", () => undefined);
 
-const FIXED_NOW = Date.parse("2026-08-15T00:00:00+08:00");
+const FIXED_NOW = Date.parse("2026-08-15T00:00:00");
 const OriginalDate = Date;
 class MockDate extends OriginalDate {
   constructor(...args: unknown[]) {

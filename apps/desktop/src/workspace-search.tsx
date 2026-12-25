@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Empty, taipeiDateKey, useUiPreferences } from "./app-shared";
+import { Empty, localDateKey, useUiPreferences } from "./app-shared";
 
 export function WorkspaceSearch({
   tasks,
@@ -66,7 +66,7 @@ export function WorkspaceSearch({
       sourcePath: collection.sourcePath,
       body: collection.body,
     })),
-    { query, sort, status: statusFilter, kinds: kindFilter === "all" ? undefined : [kindFilter], today: taipeiDateKey() },
+    { query, sort, status: statusFilter, kinds: kindFilter === "all" ? undefined : [kindFilter], today: localDateKey() },
   ), [collections, kindFilter, projects, query, sort, statusFilter, tasks]);
   const queryError = parseWorkspaceQuery(query).error;
   useEffect(() => setActiveIndex(0), [query, sort, statusFilter, kindFilter]);

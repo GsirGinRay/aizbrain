@@ -6,9 +6,9 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Window } from "happy-dom";
 import type { BrainProjectSnapshot, BrainTaskSnapshot } from "@second-brain/brain-core";
-import { addDateDays, taipeiDateKey } from "@second-brain/brain-ui";
+import { addDateDays, localDateKey } from "@second-brain/brain-ui";
 
-const today = taipeiDateKey(new Date());
+const today = localDateKey(new Date());
 const tomorrow = addDateDays(today, 1);
 
 register("./asset-loader.mjs", import.meta.url);

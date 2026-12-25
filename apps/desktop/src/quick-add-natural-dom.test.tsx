@@ -6,7 +6,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Window } from "happy-dom";
 import type { BrainTaskSnapshot } from "@second-brain/brain-core";
-import { taipeiDateKey } from "@second-brain/brain-ui";
+import { localDateKey } from "@second-brain/brain-ui";
 import { translate } from "./ui-preferences";
 
 register("./asset-loader.mjs", import.meta.url);
@@ -55,7 +55,7 @@ function pressEnter(input: HTMLInputElement) {
   flushSync(() => input.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true }) as unknown as Event));
 }
 
-const tomorrow = addDays(taipeiDateKey(new Date()), 1);
+const tomorrow = addDays(localDateKey(new Date()), 1);
 
 test("a date and time typed in the title schedule the task and leave a clean title", () => {
   const view = mount({ initialTitle: "明天下午3點開會" });

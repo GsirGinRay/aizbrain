@@ -26,7 +26,7 @@ import { AI_WORKLOG_DIR, recentAiHandoffs } from "./ai-worklog";
 export const VAULT_INDEX_UNSCHEDULED_LIMIT = 8;
 
 export interface VaultIndexInput {
-  /** Taipei date key (YYYY-MM-DD) used for the "today / overdue" summary. */
+  /** Local date key (YYYY-MM-DD) used for the "today / overdue" summary. */
   today: string;
   /** ISO timestamp included at the top of the document (for provenance only). */
   generatedAt: string;

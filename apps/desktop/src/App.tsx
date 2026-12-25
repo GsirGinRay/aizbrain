@@ -45,7 +45,7 @@ import {
   X,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { UiPreferencesContext, VIEW_KEYS, VIEW_TITLE_KEYS, describeError, newTask, taipeiDateKey, type DetailTarget, type Translate, type View } from "./app-shared";
+import { UiPreferencesContext, VIEW_KEYS, VIEW_TITLE_KEYS, describeError, newTask, localDateKey, useToday, type DetailTarget, type Translate, type View } from "./app-shared";
 import { APP_VERSION } from "./app-version";
 import { AiHandoffStep, type AiHandoffStage } from "./ai-handoff-step";
 import { AiToolsSettingsCard } from "./ai-tools-ui";
@@ -163,6 +163,8 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
   const attachmentApi = useMemo(() => createAttachmentApi(native), [native]);
   const [viewHistory, setViewHistory] = useState<ViewHistory<View>>(() => emptyViewHistory<View>("today"));
   const view = viewHistory.current;
+  // Keeps every page on the right day when the app stays open past midnight.
+  useToday();
   const setView = useCallback((next: View) => setViewHistory((history) => navigateTo(history, next)), []);
   const goBackView = useCallback(() => setViewHistory(goBack), []);
   const goForwardView = useCallback(() => setViewHistory(goForward), []);
@@ -327,7 +329,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
   useInboxRelay({
     api: native.inboxRelay,
     ready: Boolean(diagnostics?.selectedVault),
-    write: async (items) => persistLocal(applyInboxItems(tasks, items, taipeiDateKey(), await createPhoneProjects(items))),
+    write: async (items) => persistLocal(applyInboxItems(tasks, items, localDateKey(), await createPhoneProjects(items))),
     onReceived: (items) => {
       const completed = items.filter((item) => item.action === "complete").length;
       const changed = items.filter((item) => item.action !== undefined && item.action !== "complete").length;
@@ -346,7 +348,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
     ready: Boolean(diagnostics?.selectedVault),
     tasks,
     projects,
-    todayKey: taipeiDateKey,
+    todayKey: localDateKey,
   });
   const checkAppUpdate = useCallback(async (promptIfAvailable = false, showBusy = false) => {
     if (!native.checkAppUpdate) return;
@@ -488,7 +490,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
           .catch(() => []);
         const change = renderIndexChange(
           {
-            today: taipeiDateKey(),
+            today: localDateKey(),
             generatedAt: new Date().toISOString(),
             tasks: local.tasks,
             projects: local.projects,
@@ -611,7 +613,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
       const changes = scaffoldArchitectureChanges(
         [...existingFiles, ...handoffFiles].map((file) => file.relativePath),
         packs,
-        { today: taipeiDateKey(), samples: options.samples === true },
+        { today: localDateKey(), samples: options.samples === true },
       );
       if (packs.includes("ai")) {
         const upgrade = writeBackUpgradeChange(
@@ -627,7 +629,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
         .catch(() => []);
       const indexChange = renderIndexChange(
         {
-          today: taipeiDateKey(),
+          today: localDateKey(),
           generatedAt: new Date().toISOString(),
           tasks: existingTasks,
           projects: existingProjects,
@@ -670,7 +672,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
         .catch(() => []);
       const indexChange = renderIndexChange(
         {
-          today: taipeiDateKey(),
+          today: localDateKey(),
           generatedAt: new Date().toISOString(),
           tasks,
           projects,
@@ -1022,7 +1024,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
     // judged against the vault as it is now, so two saves prepared from the
     // same stale render cannot each add a copy.
     const addFollowUps = (before: readonly BrainTaskSnapshot[]) => {
-      nextTasks = withRecurringFollowUps(before, nextTasks, taipeiDateKey(), {
+      nextTasks = withRecurringFollowUps(before, nextTasks, localDateKey(), {
         closedProjectIds: closedProjectIds(nextProjects),
       });
     };
@@ -1208,7 +1210,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
   }
 
   async function finishCompleteProject(project: BrainProjectSnapshot): Promise<void> {
-    const completed = completeProject(project, tasks, taipeiDateKey());
+    const completed = completeProject(project, tasks, localDateKey());
     const ok = await persistLocal(
       completed.tasks,
       projects.map((item) => item.id === project.id ? completed.project : item),
@@ -1882,11 +1884,11 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
           onClose={() => { if (activeDetailKey) closeDetail(activeDetailKey); }}
           onCreateProject={(name) => createProject(name, null, null)}
           onSave={async (next) => {
-            const prepared = { ...next, completedAt: next.status === "done" ? (next.completedAt ?? taipeiDateKey()) : null };
+            const prepared = { ...next, completedAt: next.status === "done" ? (next.completedAt ?? localDateKey()) : null };
             const changed = tasks.map((task) => task.id === prepared.id ? prepared : task);
             return persistLocal(
               prepared.priority === "highest" && prepared.id
-                ? markMostImportant(changed, prepared.id, prepared.taskDate ?? taipeiDateKey())
+                ? markMostImportant(changed, prepared.id, prepared.taskDate ?? localDateKey())
                 : changed,
             );
           }}
@@ -1894,7 +1896,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
           onSaveAsKnowledge={(task) => openSaveAsKnowledge({
             title: task.title,
             content: task.body ?? "",
-            sourceDate: task.taskDate ?? taipeiDateKey(),
+            sourceDate: task.taskDate ?? localDateKey(),
             projectId: task.projectId,
             projectName: task.projectName,
           })}
@@ -1926,7 +1928,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
             void persistLocal([...tasks, bound]);
           }}
           onToggleProjectTask={(task) => void persistLocal(tasks.map((item) => item.id === task.id
-            ? { ...item, status: item.status === "done" ? "todo" as const : "done" as const, completedAt: item.status === "done" ? null : taipeiDateKey() }
+            ? { ...item, status: item.status === "done" ? "todo" as const : "done" as const, completedAt: item.status === "done" ? null : localDateKey() }
             : item))}
           onOpenProjectTask={(taskId) => openDetail("task", taskId)}
           onDeleteProjectTask={(task) => void permanentlyDeleteTask(task)}
@@ -2085,7 +2087,7 @@ export function App({ adapter: providedAdapter }: { adapter?: NativeAdapter }) {
           plan={aiHandoff.plan}
           stage={aiHandoff.stage}
           folder={diagnostics?.selectedVault ?? null}
-          hasTaskToday={tasks.some((task) => task.status !== "done" && task.taskDate === taipeiDateKey())}
+          hasTaskToday={tasks.some((task) => task.status !== "done" && task.taskDate === localDateKey())}
           busy={working}
           error={error}
           onCreate={() => void createAiHandoff()}

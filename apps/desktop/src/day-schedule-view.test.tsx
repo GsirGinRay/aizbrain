@@ -815,3 +815,21 @@ test("the tray project picker switches a task between projects in place", () => 
   click(target);
   assert.deepEqual(picks, [["a", { id: "p1", name: "官網改版" }]]);
 });
+
+test("a clock update keeps the place the user scrolled to", () => {
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  const show = (now: Date) => flushSync(() => root.render(
+    <DaySchedule date="2026-08-21" now={now} timedTasks={[]} showTray={false} labels={labels}
+      onSchedule={() => undefined} onCreateAt={() => undefined} />,
+  ));
+  show(new Date(2026, 7, 21, 9, 0));
+  const grid = [...container.querySelectorAll<HTMLElement>("*")].find((element) => element.scrollTop > 0)!;
+  assert.ok(grid, "the schedule opens near the current time");
+  grid.scrollTop = 42;
+  show(new Date(2026, 7, 21, 9, 1));
+  assert.equal(grid.scrollTop, 42);
+  flushSync(() => root.unmount());
+  container.remove();
+});

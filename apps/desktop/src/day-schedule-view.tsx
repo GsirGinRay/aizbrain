@@ -10,7 +10,7 @@ import {
   parseTimeToMinutes,
   PX_PER_HOUR,
   snapMinutes,
-  taipeiMinutesOfDay,
+  localMinutesOfDay,
   timeFromSlotDrop,
 } from "./day-schedule";
 import { PriorityControl } from "./priority-control";
@@ -180,7 +180,7 @@ export function DaySchedule({
     () => new Map(layouts.map((item) => [item.id, item])),
     [layouts],
   );
-  const nowMinutes = now ? taipeiMinutesOfDay(now) : null;
+  const nowMinutes = now ? localMinutesOfDay(now) : null;
   const isToday = Boolean(now);
   const selectedTaskIdSet = useMemo(() => new Set(selectedTaskIds), [selectedTaskIds]);
 
@@ -352,12 +352,13 @@ export function DaySchedule({
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
-    const currentMinutes = now ? taipeiMinutesOfDay(now) : null;
+    const currentMinutes = now ? localMinutesOfDay(now) : null;
     const target = currentMinutes != null
       ? Math.max(0, (currentMinutes / 60) * PX_PER_HOUR - PX_PER_HOUR * 2)
       : PX_PER_HOUR * 7;
     grid.scrollTop = target;
-  }, [date, now]);
+    // The clock ticking must not pull the grid away from where the user scrolled.
+  }, [date, Boolean(now)]);
 
   const stopAutoScroll = () => {
     if (autoScrollRef.current != null) {

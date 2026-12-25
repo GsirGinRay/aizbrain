@@ -14,7 +14,7 @@ import {
   Table2,
 } from "lucide-react";
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { BOARD_LANE_ORDER, BOARD_PRIORITY_ORDER, CompletedVisibilityButton, TaskDateInput, newTask, taipeiDateKey, taskLabel, taskProjectStyle, useUiPreferences } from "./app-shared";
+import { BOARD_LANE_ORDER, BOARD_PRIORITY_ORDER, CompletedVisibilityButton, TaskDateInput, newTask, localDateKey, taskLabel, taskProjectStyle, useUiPreferences } from "./app-shared";
 import { DangerConfirmButton } from "./danger-confirm";
 import { getGlobalSelectedIds } from "./global-shift-marquee";
 import { PriorityControl } from "./priority-control";
@@ -92,7 +92,7 @@ export function Board({
   const [viewMode, setViewMode] = useState<BoardViewMode>(() => readBoardViewMode());
   const [sortKey, setSortKey] = useState<BoardSortKey>("rank");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
-  const today = taipeiDateKey();
+  const today = localDateKey();
   const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null;
   const setBoardView = (mode: BoardViewMode) => {
     setViewMode(mode);

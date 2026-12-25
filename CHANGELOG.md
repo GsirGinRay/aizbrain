@@ -2,6 +2,11 @@
 
 Older versions are on the [releases page](https://github.com/GsirGinRay/aizbrain/releases).
 
+## Unreleased
+
+- Today, the current time and reminders follow your computer's time zone. They were fixed to Taipei time, so elsewhere the day changed and reminders fired at the wrong hour. Task times stay as written.
+- The line for the current time moves while the app is open, and the app turns to the new day at midnight.
+
 ## 0.10.0 (2026-12-25)
 
 - After you choose your first folder, one optional step adds the AI handoff files, lists the AI tools that read them, and gives you two questions to try. Your own `CLAUDE.md` or `AGENTS.md` is never edited; you get one line to copy.

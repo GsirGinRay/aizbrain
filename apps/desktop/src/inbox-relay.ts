@@ -3,6 +3,7 @@
  * (docs/inbox-relay.md) become inbox tasks, parsed like a quick add.
  */
 import {
+  deviceTimeZone,
   INBOX_ACTIONS,
   PROJECT_NAME_LIMIT,
   SNAPSHOT_NOTES_LIMIT,
@@ -449,7 +450,7 @@ export function inboxItemsToTasks(
         completedAt: null,
         startTime,
         durationMinutes: startTime ? (natural?.durationMinutes ?? 30) : null,
-        timeZone: "Asia/Taipei",
+        timeZone: deviceTimeZone(),
       };
       const body = rest.join("\n").trim();
       if (body) task.body = body;

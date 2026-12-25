@@ -14,6 +14,7 @@ import {
 import {
   attachmentFolderForProject,
   attachmentFolderForTask,
+  deviceTimeZone,
   type BrainProjectSnapshot,
   type BrainTaskSnapshot,
   type TaskStatus,
@@ -25,7 +26,7 @@ import { ProjectPicker, type CreatedProject } from "./project-picker";
 import { DangerConfirmButton } from "./danger-confirm";
 import { TaskCompleteButton } from "./task-complete-button";
 import { RecurrenceSelect } from "./recurrence-picker";
-import { taipeiDateKey } from "@second-brain/brain-ui";
+import { localDateKey } from "@second-brain/brain-ui";
 import type { UiDetailSurface, UiLanguage } from "./ui-preferences";
 
 export type DetailTranslate = (
@@ -541,9 +542,9 @@ export function TaskDetailDialog({
           <label>{t("task.field.status")}<select value={draft.status} onChange={(event) => { const status = event.target.value as TaskStatus; setDraft({ ...draft, status, completedAt: status === "done" ? draft.completedAt : null }); }}><option value="todo">{t("task.status.todo")}</option><option value="doing">{t("task.status.doing")}</option><option value="waiting">{t("task.status.waiting")}</option><option value="done">{t("task.status.done")}</option></select></label>
           <label>{t("task.field.priority")}<select value={draft.priority} onChange={(event) => setDraft({ ...draft, priority: event.target.value as BrainTaskSnapshot["priority"] })}><option value="highest">P1 · {t("task.priority.highest")}</option><option value="high">P2 · {t("task.priority.high")}</option><option value="medium">P3 · {t("task.priority.medium")}</option><option value="normal">P4 · {t("task.priority.normal")}</option><option value="low">P5 · {t("task.priority.low")}</option></select></label>
           <label>{t("task.field.date")}<input type="date" value={draft.taskDate ?? ""} onChange={(event) => setDraft({ ...draft, taskDate: event.target.value || null })} /></label>
-          <label>{t("task.field.startTime")}<input type="time" value={draft.startTime ?? ""} onChange={(event) => setDraft({ ...draft, startTime: event.target.value || null, durationMinutes: event.target.value ? (draft.durationMinutes ?? 30) : draft.durationMinutes, timeZone: "Asia/Taipei" })} /></label>
+          <label>{t("task.field.startTime")}<input type="time" value={draft.startTime ?? ""} onChange={(event) => setDraft({ ...draft, startTime: event.target.value || null, durationMinutes: event.target.value ? (draft.durationMinutes ?? 30) : draft.durationMinutes, timeZone: deviceTimeZone() })} /></label>
           <label>{t("task.field.duration")}<select value={draft.durationMinutes ?? (draft.startTime ? 30 : "")} onChange={(event) => setDraft({ ...draft, durationMinutes: event.target.value ? Number(event.target.value) : null })}>{!draft.startTime && <option value="">{locale === "zh-TW" ? "未估" : "No estimate"}</option>}{[15, 30, 45, 60, 90, 120, 180, 240].map((minutes) => <option key={minutes} value={minutes}>{minutes} {locale === "zh-TW" ? "分" : "min"}</option>)}</select></label>
-          <RecurrenceSelect value={draft.recurrence} taskDate={draft.taskDate} today={taipeiDateKey(new Date())} locale={locale} label={t("task.field.recurrence")} onChange={(recurrence) => setDraft({ ...draft, recurrence, taskDate: recurrence ? (draft.taskDate ?? taipeiDateKey(new Date())) : draft.taskDate })} />
+          <RecurrenceSelect value={draft.recurrence} taskDate={draft.taskDate} today={localDateKey(new Date())} locale={locale} label={t("task.field.recurrence")} onChange={(recurrence) => setDraft({ ...draft, recurrence, taskDate: recurrence ? (draft.taskDate ?? localDateKey(new Date())) : draft.taskDate })} />
           <div className="detail-project-field">
             <span className="detail-field-label">{t("task.field.project")}</span>
             <ProjectPicker

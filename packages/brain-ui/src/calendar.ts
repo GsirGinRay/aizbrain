@@ -1,8 +1,6 @@
 import type { TaskPriority, TaskStatus } from "@second-brain/brain-core";
 import { isValidDateKey } from "@second-brain/brain-core";
 
-export const TAIPEI_TIME_ZONE = "Asia/Taipei";
-
 export interface CalendarTaskLike {
   id: string;
   title: string;
@@ -27,7 +25,7 @@ export interface CalendarMonthCell {
   currentMonth: boolean;
 }
 
-function dateParts(date: Date, timeZone: string): Record<string, string> {
+function dateParts(date: Date, timeZone?: string): Record<string, string> {
   return Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
       timeZone,
@@ -41,12 +39,13 @@ function dateParts(date: Date, timeZone: string): Record<string, string> {
   );
 }
 
-export function dateKeyFromDate(date: Date, timeZone = TAIPEI_TIME_ZONE): string {
+/** Calendar day of an instant, in this computer's time zone unless one is given. */
+export function dateKeyFromDate(date: Date, timeZone?: string): string {
   const parts = dateParts(date, timeZone);
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
-export const taipeiDateKey = (date: Date): string => dateKeyFromDate(date);
+export const localDateKey = (date: Date): string => dateKeyFromDate(date);
 
 function assertDateKey(value: string): void {
   if (!isValidDateKey(value)) throw new RangeError(`Invalid date key: ${value}`);

@@ -58,7 +58,7 @@ export type SnapshotFeature = "reschedule" | "focus" | "add-options" | "edit" | 
 export interface InboxSnapshot {
   v: 1;
   generatedAt: string;
-  /** The desktop's today (Asia/Taipei), YYYY-MM-DD. */
+  /** The desktop's local today, YYYY-MM-DD. */
   today: string;
   tasks: SnapshotTask[];
   /** Tasks completed today, for the phone's progress. */

@@ -19,8 +19,8 @@ import {
   Star,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { CompletedVisibilityButton, Empty, TaskActionBar, TaskDateInput, getCalendarTaskEntries, newTask, taipeiDateKey, taskLabel, taskProjectStyle, useUiPreferences } from "./app-shared";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { CompletedVisibilityButton, Empty, TaskActionBar, TaskDateInput, getCalendarTaskEntries, newTask, localDateKey, useClock, taskLabel, taskProjectStyle, useUiPreferences } from "./app-shared";
 import { DangerConfirmButton } from "./danger-confirm";
 import { formatMinutesAsTime, minutesFromOffset, snapMinutes, timeFromSlotDrop } from "./day-schedule";
 import { DaySchedule } from "./day-schedule-view";
@@ -67,7 +67,7 @@ export function Calendar({
   onPromote: (task: BrainTaskSnapshot) => void;
 }) {
   const { preferences, t } = useUiPreferences();
-  const today = taipeiDateKey();
+  const today = localDateKey();
   const [mode, setMode] = useState<"month" | "week" | "schedule">("month");
   const [anchor, setAnchor] = useState(today);
   const [selected, setSelected] = useState(today);
@@ -96,7 +96,7 @@ export function Calendar({
   const suppressCalendarClick = useRef(false);
   const [ideaDropHint, setIdeaDropHint] = useState<{ id: string; place: "before" | "after" } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const clock = useMemo(() => new Date(), [today]);
+  const clock = useClock();
   const flashNotice = (message: string) => {
     setNotice(message);
     window.setTimeout(

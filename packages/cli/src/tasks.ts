@@ -22,6 +22,7 @@ import {
   templatePacks,
   type BrainTaskSnapshot,
   type TaskPriority,
+  deviceTimeZone,
 } from "@second-brain/brain-core";
 import { closedProjectIds, withRecurringFollowUps } from "../../../apps/desktop/src/recurring-tasks";
 import { loadVault, localDateKey, localTimeKey, type VaultState } from "./vault-read";
@@ -212,7 +213,7 @@ export function addTask(root: string, input: AddTaskInput, options: WriteOptions
     completedAt: null,
     startTime: input.time ?? null,
     durationMinutes: duration ?? (input.time ? 30 : null),
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Taipei",
+    timeZone: deviceTimeZone(),
     schemaVersion: 6,
     ...(rule ? { recurrence: formatRecurrence(rule) } : {}),
   };

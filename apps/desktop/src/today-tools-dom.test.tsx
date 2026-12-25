@@ -132,8 +132,8 @@ test("focus mode keeps the task when its save fails", async () => {
 });
 
 test("reminders report failing after several notifications fail in a row", async () => {
-  // Three tasks starting in 5 minutes (Taipei time) are all due with a 10-minute lead.
-  const soon = new Date(Date.now() + 8 * 3_600_000 + 5 * 60_000).toISOString();
+  // Three tasks starting in 5 minutes (local time) are all due with a 10-minute lead.
+  const soon = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000 + 5 * 60_000).toISOString();
   const due = ["r1", "r2", "r3"].map((id) => task(id, { taskDate: soon.slice(0, 10), startTime: soon.slice(11, 16) }));
   localStorage.clear();
   let shouldFail = true;

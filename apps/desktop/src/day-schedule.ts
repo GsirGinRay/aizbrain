@@ -116,14 +116,6 @@ export function layoutTimedBlocks(
   return items;
 }
 
-export function taipeiMinutesOfDay(now: Date): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Taipei",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now);
-  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
-  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
-  return hour * 60 + minute;
+export function localMinutesOfDay(now: Date): number {
+  return now.getHours() * 60 + now.getMinutes();
 }

@@ -1,4 +1,5 @@
 import type { BrainTaskSnapshot, RoutineTemplate } from "./types";
+import { deviceTimeZone } from "./time-zone";
 
 const DEFAULT_TEMPLATE_ID = "2b87f52f-e782-4e10-9d16-000000000001";
 
@@ -112,7 +113,7 @@ export function applyRoutineTemplate(
         completedAt: null,
         startTime: item.startTime,
         durationMinutes: item.startTime ? (item.durationMinutes ?? 30) : null,
-        timeZone: "Asia/Taipei",
+        timeZone: deviceTimeZone(),
         schemaVersion: 5 as const,
       }];
     });

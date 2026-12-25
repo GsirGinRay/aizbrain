@@ -8,6 +8,7 @@ import type {
   TaskStatus,
 } from "./types";
 import { formatRecurrence, parseRecurrence } from "./recurrence";
+import { deviceTimeZone } from "./time-zone";
 
 export type TaskTokenKind =
   | "dueDate"
@@ -497,7 +498,7 @@ function parsedTaskFromAnalysis(
     durationMinutes: startTime
       ? (durationFromToken ?? markerValues.durationMinutes ?? 30)
       : durationFromToken,
-    timeZone: markerValues.timeZone ?? "Asia/Taipei",
+    timeZone: markerValues.timeZone ?? deviceTimeZone(),
     lineIndex,
     rawLine: analysis.rawLine,
   };
@@ -540,7 +541,7 @@ export function formatTaskLine(task: TaskLineInput): string {
     ...(task.startTime ? {
       startTime: task.startTime,
       durationMinutes: task.durationMinutes ?? 30,
-      timeZone: task.timeZone ?? "Asia/Taipei",
+      timeZone: task.timeZone ?? deviceTimeZone(),
     } : {}),
   };
   parts.push(
@@ -668,7 +669,7 @@ function patchMarker(
     ...(desired.startTime ? {
       startTime: desired.startTime,
       durationMinutes: desired.durationMinutes ?? 30,
-      timeZone: desired.timeZone ?? "Asia/Taipei",
+      timeZone: desired.timeZone ?? deviceTimeZone(),
     } : {}),
   };
   if (analysis.marker) {
@@ -690,7 +691,7 @@ function patchMarker(
     desired.rank === current.rank
     && (desired.startTime ?? null) === (current.startTime ?? null)
     && (desired.durationMinutes ?? null) === (current.durationMinutes ?? null)
-    && (desired.timeZone ?? "Asia/Taipei") === (current.timeZone ?? "Asia/Taipei")
+    && (desired.timeZone ?? deviceTimeZone()) === (current.timeZone ?? deviceTimeZone())
   ) {
     return [];
   }

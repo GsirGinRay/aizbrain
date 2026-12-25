@@ -4,10 +4,10 @@ import {
   addDateDays,
   buildMonthCells,
   buildWeekDates,
+  dateKeyFromDate,
   getCalendarTaskEntries,
   getUnscheduledTasks,
   taskDatePatch,
-  taipeiDateKey,
 } from "./calendar";
 import { isValidDateKey } from "@second-brain/brain-core";
 
@@ -24,9 +24,9 @@ const task = (
   rank: "00000000",
 });
 
-test("Taipei date keys change at the local midnight boundary", () => {
-  assert.equal(taipeiDateKey(new Date("2026-01-01T15:59:59.999Z")), "2026-01-01");
-  assert.equal(taipeiDateKey(new Date("2026-01-01T16:00:00.000Z")), "2026-01-02");
+test("date keys change at the local midnight boundary", () => {
+  assert.equal(dateKeyFromDate(new Date("2026-01-01T15:59:59.999Z"), "Asia/Taipei"), "2026-01-01");
+  assert.equal(dateKeyFromDate(new Date("2026-01-01T16:00:00.000Z"), "Asia/Taipei"), "2026-01-02");
 });
 
 test("date arithmetic handles leap days and cross-month boundaries", () => {

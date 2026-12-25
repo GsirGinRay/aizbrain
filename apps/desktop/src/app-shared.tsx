@@ -1,4 +1,5 @@
 import {
+  deviceTimeZone,
   projectColor,
   rankForIndex,
   visibleTaskTitle,
@@ -7,7 +8,7 @@ import {
 } from "@second-brain/brain-core";
 import {
   getCalendarTaskEntries as buildCalendarTaskEntries,
-  taipeiDateKey as dateKeyForTaipei,
+  localDateKey as localDateKeyOf,
 } from "@second-brain/brain-ui";
 import {
   CalendarDays,
@@ -15,7 +16,7 @@ import {
   Pencil,
   Star,
 } from "lucide-react";
-import { createContext, useContext, useRef, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import { DangerConfirmButton } from "./danger-confirm";
 import { PriorityControl } from "./priority-control";
 import { ProjectPicker } from "./project-picker";
@@ -85,7 +86,38 @@ export function useUiPreferences() {
   return useContext(UiPreferencesContext);
 }
 
-export const taipeiDateKey = () => dateKeyForTaipei(new Date());
+export const localDateKey = () => localDateKeyOf(new Date());
+
+const CLOCK_TICK_MS = 60_000;
+
+/** Calls back every minute and when the window is shown again after sleep. */
+function useClockTick(onTick: () => void) {
+  const latest = useRef(onTick);
+  latest.current = onTick;
+  useEffect(() => {
+    const tick = () => latest.current();
+    const timer = setInterval(tick, CLOCK_TICK_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+}
+
+/** The current time, re-rendering once a minute. */
+export function useClock(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useClockTick(() => setNow(new Date()));
+  return now;
+}
+
+/** Today's date key, re-rendering only when the day changes. */
+export function useToday(): string {
+  const [today, setToday] = useState(localDateKey);
+  useClockTick(() => setToday(localDateKey()));
+  return today;
+}
 
 export const getCalendarTaskEntries = (tasks: BrainTaskSnapshot[], today: string) =>
   buildCalendarTaskEntries(
@@ -253,7 +285,7 @@ export function newTask(
     title: title.trim(),
     status: "todo",
     taskDate:
-      options.taskDate === undefined ? taipeiDateKey() : options.taskDate,
+      options.taskDate === undefined ? localDateKey() : options.taskDate,
     priority: "normal",
     projectId: options.project?.id ?? null,
     projectName: options.project?.name ?? null,
@@ -263,7 +295,7 @@ export function newTask(
     completedAt: null,
     startTime: options.startTime ?? null,
     durationMinutes: options.startTime ? (options.durationMinutes ?? 30) : (options.durationMinutes ?? null),
-    timeZone: "Asia/Taipei",
+    timeZone: deviceTimeZone(),
   };
 }
 

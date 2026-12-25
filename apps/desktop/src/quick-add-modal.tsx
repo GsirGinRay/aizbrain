@@ -9,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { newTask, shiftDateKey, taipeiDateKey, useUiPreferences } from "./app-shared";
+import { newTask, shiftDateKey, localDateKey, useUiPreferences } from "./app-shared";
 import { MarkdownBlockEditor } from "./markdown-block-editor";
 import { parseNaturalDate, type NaturalDateMatch } from "@second-brain/brain-core";
 import { ProjectPicker } from "./project-picker";
@@ -73,7 +73,7 @@ export function QuickAddModal({
   // rescan finishes, so keep the picked snapshot to bind the task reliably.
   const [pickedProject, setPickedProject] = useState<BrainProjectSnapshot | null>(null);
   const [ideaInbox, setIdeaInbox] = useState(false);
-  const [taskDate, setTaskDate] = useState(initialDate ?? taipeiDateKey());
+  const [taskDate, setTaskDate] = useState(initialDate ?? localDateKey());
   const [startTime, setStartTime] = useState(initialStartTime ?? "");
   // null = no estimate; a timed task falls back to 30 minutes.
   const [durationMinutes, setDurationMinutes] = useState<number | null>(null);
@@ -91,7 +91,7 @@ export function QuickAddModal({
     const kinds: ("date" | "time" | "duration" | "recurrence")[] = forceDate
       ? ["time", "duration", "recurrence"]
       : ["date", "time", "duration", "recurrence"];
-    const today = taipeiDateKey();
+    const today = localDateKey();
     const parsed = parseNaturalDate(title, today, { kinds });
     // A duration lands with a start time, or as a time estimate when a date is
     // also typed ("明天 整理對帳單 2小時"); alone ("讀書1小時") it keeps its words.
@@ -132,7 +132,7 @@ export function QuickAddModal({
     ];
     onSave(
       important && task.id
-        ? markMostImportant(next, task.id, effective.taskDate || taipeiDateKey())
+        ? markMostImportant(next, task.id, effective.taskDate || localDateKey())
         : next,
     );
     return true;
@@ -267,7 +267,7 @@ export function QuickAddModal({
           </label>
           {!ideaInbox && (
             <div className="quick-repeat-field">
-              <RecurrenceSelect value={recurrence} taskDate={naturalDate ?? taskDate} today={taipeiDateKey()} locale={preferences.language} label={t("task.field.recurrence")} onChange={setRecurrenceChoice} />
+              <RecurrenceSelect value={recurrence} taskDate={naturalDate ?? taskDate} today={localDateKey()} locale={preferences.language} label={t("task.field.recurrence")} onChange={setRecurrenceChoice} />
             </div>
           )}
         </div>
